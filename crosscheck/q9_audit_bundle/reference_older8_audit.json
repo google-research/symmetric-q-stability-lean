@@ -1,0 +1,34 @@
+{
+  "scope": "slabs=[0, 1, 2, 3, 33, 34, 35, 36]",
+  "backend": "reference (pure Python)",
+  "slabs_total": 37,
+  "anchors_verified": 50,
+  "partition_counts": {
+    "excluded": 20592,
+    "split": 262572,
+    "certified": 255752
+  },
+  "unique_bv_groups": 2728,
+  "unique_lorenz_bounds_precomputed": 3236,
+  "leaves_verified": 26504,
+  "certified_verified": 22748,
+  "lorenz_leaves": 15180,
+  "weven_leaves": 3,
+  "lowb_leaves": 437,
+  "w1d_tilt_leaves": 618,
+  "w1d_tilt_histogram": {
+    "0": 22130,
+    "1": 618
+  },
+  "exclusions": {
+    "fourier_w1d": 280,
+    "island_khintchine": 370,
+    "refined": 495,
+    "w1_range": 1951,
+    "source_parseval": 601,
+    "stein97": 59
+  },
+  "worst_gap_exact": "-1701027889392230773314424372528936356527/2689535285946852625612800000000000000000000",
+  "worst_gap_approx": "-6.324616e-04",
+  "wall_sec": 1690.59
+}

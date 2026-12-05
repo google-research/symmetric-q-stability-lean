@@ -1,0 +1,109 @@
+{
+  "audit": "two_sided_bnb_backend_parity",
+  "bnb_gmp_c_sha256": "f255aede5a9b1f1cc182828c409b409e85f56b0e6762dfecee96fa3a634d6d06",
+  "gmp_status": "OK (libbnb_gmp_f255aede5a9b1f1c.so, sha256=f255aede5a9b1f1c, gmp=/usr/lib/x86_64-linux-gnu/libgmp.so.10)",
+  "cover_file": "q9_cover.json.gz",
+  "slabs_covered": 37,
+  "valid_leaves_tested": 401,
+  "valid_leaves_exact_match": 401,
+  "valid_mismatches": 0,
+  "valid_total_bnb_nodes_matched": 3061300,
+  "valid_genuine_bnb_gmp_nodes_matched": 2468607,
+  "valid_norad_c_positive_nodes_matched": 27995,
+  "valid_rad_fallback_nodes_matched": 564698,
+  "valid_norad_gmp_nodes_matched": 2496602,
+  "valid_gmp_active_leaves": 330,
+  "valid_regime_counts": {
+    "lorenz_norad_gmp": 330,
+    "has_rad_python_fallback": 32,
+    "exp_y": 84,
+    "erf_lin": 82,
+    "proj_2d_triggered": 196,
+    "weven": 3,
+    "ep3": 323,
+    "w1d_tilt_histogram": {
+      "0": 111,
+      "1": 20,
+      "2": 22,
+      "3": 138,
+      "4": 110
+    }
+  },
+  "norad_timing_sec": {
+    "pure_python_reference": 2825.888,
+    "c_gmp_accelerator": 1292.38,
+    "speedup_ratio": 2.19
+  },
+  "gmp_active_timing_sec": {
+    "pure_python_reference": 2794.492,
+    "c_gmp_accelerator": 1265.997,
+    "speedup_ratio": 2.21
+  },
+  "fixed_tamper_1e4": {
+    "delta": "h[0] - 1/10000",
+    "tested": 80,
+    "exact_match": 80,
+    "mismatches": 0,
+    "rejected": 2
+  },
+  "barely_failing_bnb_tamper": {
+    "oracle": "reference",
+    "tested": 80,
+    "exact_match": 80,
+    "mismatches": 0,
+    "rejected_total": 80,
+    "rejected_norad_gmp": 68,
+    "rejected_genuine_bnb_gmp": 66,
+    "delta_histogram": {
+      "1/1000": 14,
+      "1/200": 23,
+      "1/10000": 2,
+      "1/50": 22,
+      "1/10": 19
+    },
+    "rejection_reasons": {
+      "negative vertex": 74,
+      "subdivision limit": 6
+    }
+  },
+  "diverse_tamper_parity": {
+    "kinds": [
+      "lorenz_w/2",
+      "lorenz_tau_up",
+      "lam_active/2"
+    ],
+    "tested": 12,
+    "exact_match": 12,
+    "mismatches": 0,
+    "rejected": 12,
+    "rejected_genuine_bnb_gmp": 8
+  },
+  "falsify_suite": {
+    "gmp": {
+      "returncode": 0,
+      "passed": true,
+      "tail_lines": [
+        "   [FALSIFY OK] False w1d_tilt=2 exclusion on Maj_3 rejected: false fourier_w1d exclusion",
+        "   [FALSIFY OK] False w1d_tilt=3 exclusion on Maj_3 rejected: false fourier_w1d exclusion",
+        "   [FALSIFY OK] False w1d_tilt=4 exclusion on Maj_5 rejected: false fourier_w1d exclusion",
+        "   [FALSIFY OK] Tampered w1d_tilt leaf 2484 (h[0]-5) rejected: negative vertex",
+        "   [CHECK OK] Exact rational Boolean spot-checks (Dict, Maj_3..Maj_11, Halfspaces, non-odd n=6, tilted) PASSED",
+        "NEGATIVE-CONTROL FALSIFICATION SUITE PASSED."
+      ]
+    },
+    "reference": {
+      "returncode": 0,
+      "passed": true,
+      "tail_lines": [
+        "   [FALSIFY OK] False w1d_tilt=2 exclusion on Maj_3 rejected: false fourier_w1d exclusion",
+        "   [FALSIFY OK] False w1d_tilt=3 exclusion on Maj_3 rejected: false fourier_w1d exclusion",
+        "   [FALSIFY OK] False w1d_tilt=4 exclusion on Maj_5 rejected: false fourier_w1d exclusion",
+        "   [FALSIFY OK] Tampered w1d_tilt leaf 2484 (h[0]-5) rejected: negative vertex",
+        "   [CHECK OK] Exact rational Boolean spot-checks (Dict, Maj_3..Maj_11, Halfspaces, non-odd n=6, tilted) PASSED",
+        "NEGATIVE-CONTROL FALSIFICATION SUITE PASSED."
+      ]
+    }
+  },
+  "all_checks_passed": true,
+  "wall_sec": 970.04
+}

@@ -1,0 +1,955 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm,hyperref,booktabs,geometry,longtable}
+\geometry{margin=0.90in}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Inf}{\operatorname{Inf}}
+\newcommand{\1}{\mathbf{1}}
+
+% === Synchronized Certificate Metrics (populated verbatim from full_replay_audit.json,
+%     delta_verification_audit.json, backend_parity_audit.json, and reference_older8_audit.json) ===
+\newcommand{\NumSlabs}{37}
+\newcommand{\NumAnchors}{50}
+\newcommand{\NumLadderAnchors}{31}
+\newcommand{\NumMidpointAnchors}{19}
+\newcommand{\TotalAnchorBoxes}{476{,}785{,}682}
+\newcommand{\TotalSplits}{263{,}006}
+\newcommand{\TotalLeaves}{276{,}778}
+\newcommand{\TotalCertLeaves}{256{,}160}
+\newcommand{\TotalLorenzLeaves}{245{,}844}
+\newcommand{\TotalLowbLeaves}{25{,}717}
+\newcommand{\TotalWevenLeaves}{3}
+\newcommand{\TotalTiltLeaves}{223{,}091}
+\newcommand{\TotalExclLeaves}{20{,}618}
+\newcommand{\UniqueBVGroups}{6{,}783}
+\newcommand{\UniqueLorenzPrecomp}{102{,}635}
+\newcommand{\WorstGap}{-2.628678 \times 10^{-6}}
+\newcommand{\WorstRepairedGap}{-2.493697 \times 10^{-4}}
+\newcommand{\LeafTightPatchedGap}{-5.983884 \times 10^{-4}}
+\newcommand{\ReplaySec}{$12{,}150.20\,\mathrm{s}$ ($3.38\,\mathrm{h}$)}
+
+\title{A Proof of the Symmetric $q$-Stability Conjecture for $q \in [2, 9]$}
+\author{Computer-Assisted Zero-Float Exact Verification Bundle (\texttt{q9\_proof})}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove Conjecture~1.4 of Lei~Yu~\cite{Yu24}---the symmetric $q$-stability conjecture for balanced Boolean functions---for every exponent $q \in [2, 9]$, every finite dimension $n \ge 1$, and every noise correlation $\rho \in [0, 1]$:
+\[
+  \E\!\left[S_q(T_\rho f)\right] \le S_q(\rho), \qquad
+  S_q(t) := \left(\frac{1+t}{2}\right)^q + \left(\frac{1-t}{2}\right)^q,
+\]
+with equality for signed dictators. By the exponential-sum root-counting principle, it suffices to prove the endpoint $q = 9$, equivalently $\E[F_9(T_\rho f)] \le F_9(\rho)$ where $F_9(t) = 2^8 S_9(t) - 1 = 36 t^2 + 126 t^4 + 84 t^6 + 9 t^8$.
+
+The proof and accompanying audit bundle (\texttt{q9\_audit\_bundle}) are completely self-contained, with \emph{zero reliance on any Hellinger conjecture} (biased or balanced Hellinger rows are identically zero and hard-forbidden by the verifier) and \emph{zero external $q \le 8$ certificate dependencies}. All five exterior $q = 9$ stability claims of Lemma~\ref{lem:reduction}(3) are proved in Appendix~\ref{app:exterior} and independently certified in zero-float arithmetic by \texttt{verify\_exterior\_q9.py} using only classical Bonami--Beckner hypercontractivity~\cite{Bonami70,Beckner75}, Peano--Stein--Fej\'er Fourier bounds, two zero-Hellinger section subcovers, 21 of the 50 elliptic-cone anchors below, and the Lean-4 formally verified Courtade--Kumar theorem~\cite{CGJMNW26}. We close the remaining three-dimensional section domain $(\rho, \beta, v) \in [3/20, 15/16] \times [0, 15/16] \times [0, 29/32]$ via six analytic ingredients, with every certified bound, inequality comparison, and exclusion proved rigorously in exact rational arithmetic, arbitrary-precision integer arithmetic, and \texttt{python-flint} (\texttt{flint.arb}) ball enclosures (zero floating-point casts in the trusted verification kernel):
+\begin{enumerate}
+  \item A 5-line Gaussian-smoothed Fourier--Khintchine theorem yielding dimension-free upper bounds on $W_1(d)$ and coupled $(W_1(d), \E[Y^4])$ trade-offs over monotone sections;
+  \item Sharp tilted 2D sub-cell $(g_B, g_V)$ Fourier envelopes (\texttt{w1d\_tilt} modes 1--4), combining direct $c$-only averaged Neyman--Pearson bounds (\texttt{NEW\_c}), exact Cosine-Lattice fourth-moment caps (\texttt{cos2pi}), convex-tangent $m$-big refinements, and a 2-point Gaussian-averaged Neyman--Pearson $\Phi_{\mu,\Delta,\tau}$ + $S_4$-Lagrange dual cosine-tail bound using the audited exponential body lemma $0 \le e^{-x^2/2} - \cos x \le \frac{1}{12} x^4 e^{-x^2/5}$ on $[0, \pi/2]$;
+  \item A 4-line exact \emph{even-degree spectral cap} $W_{\mathrm{even}}(c) \le \frac{\E|Y| - v}{2\sigma} + \frac{\sigma}{\sqrt{\sigma^2 + v}} + 2\Phi\!\big(-\frac{\pi\sigma}{2\beta}\big)$;
+  \item Low-$\beta$ Gaussian-chaos cuts combining two-sided Hubbard--Stratonovich bounds on $\E[e^{-g Y^2}]$ (\texttt{exp\_y}) and self-adjoint linear $\operatorname{erf}(\beta_0 Y)$ correlation-shift cuts (\texttt{erf\_lin}) with exact $\alpha \to 0^+$ Gaussian limits and adaptive degree-3 Taylor + \texttt{arb} remainders on $[0, K]$ and the unbounded tail $Y \ge K$;
+  \item Exact cubic Eaton--Pinelis Rademacher tail bounds $\E[(|Y| - t)_+^3] \le \E[(|\sqrt{V_+} Z| - t)_+^3]$ (Pinelis class $\mathcal{F}_3$~\cite{Eaton70,Pinelis94}) verified with zero relaxation by pre-splitting $[0, K]$ at active knots; and
+  \item A single explicit closed-form elliptic-cone variable-correlation Gaussian 2-point subsolution $\tilde\Phi_r(a, b)$ (zero splines), globally certified offline in \texttt{flint.arb} across \NumAnchors{} rational correlation anchors (\NumLadderAnchors{} primary ladder anchors spanning $r \in [93/200, 41/50]$ plus \NumMidpointAnchors{} midpoint anchors, totaling \TotalAnchorBoxes{} 4D \texttt{arb} boxes; Tier-1 verifies all metadata, cutoffs, dictator corners, and global 2D Hessians in \texttt{flint.arb}, while full Tier-2 4D replay from scratch is available via \texttt{certify\_q9.py --recertify-anchors [--anchor-shard i/N] [--max-wall-slab 0]}) to provide exact box-uniform and separable 1-step Lorenz tail bounds $U_{\tilde\Phi_r}(\tau; \mu)$ and $U_{b,1}(\tau; \beta)$ via a provably sound 2nd-order separately-convex and supermodular corner-plane solver.
+\end{enumerate}
+The resulting gap-free \NumSlabs{}-slab partition (\TotalLeaves{} leaves: \TotalCertLeaves{} certified dual boxes and \TotalExclLeaves{} analytic exclusions across \TotalSplits{} binary splits; worst certified expectation gap $\WorstGap < 0$ at Leaf~\#174553) is backed by a complete standalone zero-float C/GMP replay of all \TotalLeaves{} interior leaves plus Tier-1 anchor and full exterior verification under the final frozen kernel (\texttt{full\_replay\_audit.json}, \ReplaySec{} on 60 workers), post-patch delta verification (\texttt{delta\_verification\_audit.json}: 100\% pre-repair expectation check under the sound $U_{b,1}$/$U_{\mathrm{box}}$ solver and 100\% dual-backend C/GMP + \texttt{--reference} replay of all $2{,}676$ repaired replacement leaves), archived pure-Python \texttt{--reference} receipts on the 8 outer slabs (\texttt{reference\_older8\_audit.json}), and a two-sided differential parity audit (\texttt{backend\_parity\_audit.json}, $970.04\,\mathrm{s}$ on 56 workers against \texttt{q9\_cover.json.gz}) of the optional $412$-line pure-integer C/GMP accelerator \texttt{bnb\_gmp.c} (with $335$-line loader \texttt{bnb\_gmp\_loader.py}) showing $0$ mismatches across $3{,}061{,}300$ BnB nodes, $172$ tampered leaves, and \texttt{--falsify} against strict pure Python (\texttt{--reference}).
+\end{abstract}
+
+\tableofcontents
+
+\section{Main Theorem and Exterior Reductions}
+
+Let $\{-1, 1\}^n$ carry the uniform probability measure, and for $\rho \in [0, 1]$ let $T_\rho$ denote the Bonami--Beckner noise operator $(T_\rho f)(x) = \sum_{S \subseteq [n]} \rho^{|S|} \widehat f(S) \chi_S(x)$. For $q \ge 2$ define
+\[
+  S_q(t) := \left(\frac{1+t}{2}\right)^q + \left(\frac{1-t}{2}\right)^q, \qquad
+  F_q(t) := 2^{q-1} S_q(t) - 1.
+\]
+At $q = 9$, binomial expansion yields the exact even degree-8 polynomial
+\[
+  F_9(t) = 36 t^2 + 126 t^4 + 84 t^6 + 9 t^8.
+\]
+
+\begin{theorem}[Symmetric $q$-Stability for $q \in {[2, 9]}$]\label{thm:main}
+For every integer $n \ge 1$, every balanced Boolean function $f : \{-1, 1\}^n \to \{-1, 1\}$ ($\E f = 0$), every correlation $\rho \in [0, 1]$, and every real exponent $q \in [2, 9]$,
+\[
+  \E\!\left[S_q(T_\rho f)\right] \le S_q(\rho),
+\]
+with equality whenever $f(x) = \pm x_i$ is a signed dictator (or $\rho \in \{0, 1\}$).
+\end{theorem}
+
+\begin{lemma}[Endpoint-to-Interval Reduction, Monotone Section Sorting, and Exterior $q=9$ Bounds]\label{lem:reduction}
+Let $d(f) := \min_{i \in [n],\, \sigma \in \{-1, +1\}} \Prb\{f \ne \sigma x_i\}$ and $W_1(f) := \sum_{i=1}^n \widehat f(i)^2$.
+\begin{enumerate}
+  \item \textbf{Exponent interval:} For any fixed balanced Boolean $f$ and $\rho \in (0, 1)$, if $\E[S_9(T_\rho f)] \le S_9(\rho)$ holds at $q = 9$, then $\E[S_q(T_\rho f)] \le S_q(\rho)$ holds for all $q \in [2, 9]$.
+  \item \textbf{Coordinate sorting:} Sorting $f$ successively along every coordinate produces a balanced \emph{monotone} Boolean function $g$ with $\E[F_9(T_\rho g)] \ge \E[F_9(T_\rho f)]$ and $d(g) = \frac{1 - \max_i \widehat g(i)}{2}$.
+  \item \textbf{Self-contained exterior $q=9$ reductions (proved in Appendix~\ref{app:exterior} and verified by \texttt{verify\_exterior\_q9.py}):} For every balanced monotone Boolean function $g$ and every $\rho \in [0, 1]$:
+  \begin{enumerate}
+    \item[(a)] Whenever $d(g) \ge \frac{1}{32}$, one has $\beta := \max_i \widehat g(i) \le \frac{15}{16}$ and $W_1(g) \le \frac{29}{32}$.
+    \item[(b)] $\E[F_9(T_\rho g)] \le F_9(\rho)$ holds unconditionally whenever
+    \[
+      \rho \le \frac{3}{20}, \qquad d(g) \le \frac{1}{32}, \qquad W_1(g) \le \frac{2}{5} \;\;(\rho \in [3/20, 99/100]), \qquad \text{or} \qquad \rho \ge \frac{15}{16}.
+    \]
+  \end{enumerate}
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\emph{Part 1.} Signed dictators give equality $\Delta(q) := \E[S_q(T_\rho f)] - S_q(\rho) \equiv 0$, so suppose $f$ is not a signed dictator and $\rho \in (0, 1)$. Because $f$ is balanced and $T_\rho$ has full support on $\{-1, 1\}^n$ for $\rho \in (0, 1)$, $|T_\rho f(x)| < 1$ for every $x$, so every base $u(x) = \frac{1 \pm T_\rho f(x)}{2}$ in the finite exponential sum $\Delta(q) = \sum_{u > 0} c(u)\,u^q$ is strictly positive. After merging coincident bases, only the two dictator bases $u_\pm := \frac{1 \pm \rho}{2}$ can have negative coefficients, and in fact $c(u_\pm) = \Prb(|T_\rho f| = \rho) - 1 < 0$ (since a balanced non-dictator cannot satisfy $|T_\rho f| \equiv \rho$, as Parseval yields $\E[(T_\rho f)^2] = \sum_{k \ge 1} \rho^{2k} W_k(f) < \rho^2$). Arranging the distinct positive bases in increasing order yields at most two negative entries, hence at most $4$ sign changes in the coefficient sequence; by exponential Descartes' rule of signs (Laguerre--P\'olya), $\Delta(q)$ has at most $4$ real zeros counted with multiplicity. Moreover $\Delta(0) = \Delta(1) = 0$ (as $S_0 \equiv 2$, $S_1 \equiv 1$) and $\Delta(2) = \frac{1}{2}(\E[(T_\rho f)^2] - \rho^2) < 0$. Let $M_{\max} := \max_x |T_\rho f(x)|$. If $M_{\max} \le \rho$, then $S_q(|T_\rho f(x)|) \le S_q(\rho)$ pointwise for every $q > 1$ because $t \mapsto S_q(t)$ is strictly increasing on $[0, 1]$, giving $\Delta(q) \le 0$ for all $q \ge 2$. If $M_{\max} > \rho$, then the largest base $\frac{1 + M_{\max}}{2} > u_+$ has strictly positive coefficient, so $\Delta(q) > 0$ as $q \to +\infty$; hence $\Delta$ must cross zero at least once (with odd total multiplicity) in $(2, \infty)$. Since at most $2$ zeros (with multiplicity) remain outside $\{0, 1\}$, $\Delta$ can have no even-multiplicity tangency in $(2, \infty)$ and cannot return below $0$ after crossing above $0$: it has a single simple zero $q_* \in (2, \infty)$ with $\Delta(q) < 0$ on $[2, q_*)$ and $\Delta(q) > 0$ on $(q_*, \infty)$. Therefore $\Delta(9) \le 0$ forces $q_* \ge 9$, proving $\Delta(q) \le 0$ for all $q \in [2, 9]$.
+
+\emph{Part 2.} Decomposing $f$ along coordinate $x_i$ as $f = c + x_i d_0$ ($c, d_0 \in \{-1, 0, 1\}$ with $c d_0 = 0$) and sorting replaces $d_0$ by $|d_0|$, preserving $\E f = \E c = 0$ and replacing $f(x)$ on every $x_i$-fiber by its monotone rearrangement (minimum at $x_i = -1$, maximum at $x_i = +1$). Because $\min$ and $\max$ of two functions nondecreasing in any previously sorted coordinate $x_j$ remain nondecreasing in $x_j$, sorting once along each coordinate $i = 1, \dots, n$ produces a balanced \emph{monotone} Boolean function $g$. At each step, positivity of the noise kernel gives $T_\rho |d_0| \ge |T_\rho d_0|$, while convexity and evenness of $F_9$ make $s \mapsto \frac{1}{2}(F_9(A + s) + F_9(A - s))$ nondecreasing on $[0, \infty)$; hence $\E[F_9(T_\rho g)] \ge \E[F_9(T_\rho f)]$. Finally, for monotone balanced $g$, every $\widehat g(i) \ge 0$, so $\Prb\{g \ne x_i\} = \frac{1 - \widehat g(i)}{2} \le \frac{1 + \widehat g(i)}{2} = \Prb\{g \ne -x_i\}$, giving $d(g) = \frac{1 - \max_i \widehat g(i)}{2}$.
+
+\emph{Part 3.} Proved in full in Appendix~\ref{app:exterior} and independently zero-float certified by \texttt{verify\_exterior\_q9.py} (zero Hellinger inequalities, zero external $q \le 8$ bundle).
+\end{proof}
+
+Consequently, after choosing a coordinate $x_1$ attaining the largest Fourier level-1 coefficient $\beta := \widehat g(1) = \max_i \widehat g(i) \ge 0$ of the sorted monotone balanced function $g$, we decompose
+\[
+  g(x_1, z) = c(z) + x_1 d(z), \qquad z \in \{-1, 1\}^{n-1},
+\]
+where $c(z) \in \{-1, 0, +1\}$, $d(z) \in \{0, 1\}$, $c^2 + d = 1$, $\E c = 0$, $\beta = \E d \in [0, 15/16]$, and the linear part of $c$ is
+\[
+  Y(z) := \sum_{i=2}^n a_i z_i, \qquad a_i := \widehat c(i) = \widehat g(i) \in [0, \beta], \qquad v := \E[Y^2] = \sum_{i=2}^n a_i^2 \in [0, 29/32],
+\]
+with $W_1(g) = \beta^2 + v \in [2/5, 29/32]$ and $\beta + v \le 1$ (by Parseval: $\E[c^2] = 1 - \beta \ge \E[Y^2] = v$). Setting $a := T_\rho c$, $b := T_\rho d$, we have $|a| + b \le 1$ pointwise, $T_\rho g = a + \rho x_1 b$, and
+\[
+  \E\!\left[F_9(T_\rho g)\right] = \E\!\left[\frac{F_9(a + \rho b) + F_9(a - \rho b)}{2}\right].
+\]
+Replacing the joint law of $(c, d, a, b, Y)$ by the half-mixture with its reflection $(-c, d, -a, b, -Y)$ preserves $\E[(F_9(a+\rho b)+F_9(a-\rho b))/2]$, every even constraint, and every moment parameter $(\beta, v)$, while allowing representation on the half-domain $Y \ge 0$ with $a = (2t-1)(1-b)$ ($t, b \in [0, 1]$) and all three source states $(c, d) \in \{(-1, 0), (0, 1), (+1, 0)\}$ retained.
+
+Thus Theorem~\ref{thm:main} reduces completely to certifying that no reflected monotone section law with
+\[
+  (\rho, \beta, v) \in \mathcal{D} := \left[\frac{3}{20}, \frac{15}{16}\right] \times \left[0, \frac{15}{16}\right] \times \left[0, \frac{29}{32}\right]
+\]
+can satisfy $\E\!\left[\frac{1}{2}(F_9(a + \rho b) + F_9(a - \rho b))\right] > F_9(\rho)$.
+
+\section{Section-Coupling Relaxation and New Analytic Constraints}
+
+On each rational box $R \times B \times V = [r_-, r_+] \times [B_-, B_+] \times [V_-, V_+] \subseteq \mathcal{D}$ with upper anchor $r_0 = r_+$, we either prove analytically that no surviving balanced monotone section law (with $W_1(g) \in [2/5, 29/32]$) exists in $B \times V$ (an \emph{exact box exclusion}) or exhibit a nonnegative rational dual combination of dimension-free valid inequalities whose pointwise value dominates $\frac{1}{2}(F_9(a+r_0 b) + F_9(a-r_0 b))$ for all $(t, b, Y) \in [0, 1]^2 \times [0, \infty)$ and $c \in \{-1, 0, +1\}$, and whose expectation upper bound over every $(\rho, \beta, v) \in R \times B \times V$ is strictly below $F_9(\rho)$.
+
+\subsection{Active Base97 Source-Coupling Rows and Partial-Noise Jensen Identity (Rows 0--96; Hellinger and Banked $q=7,8$ Rows Disabled)}
+The base 97-inequality interface (\texttt{base\_modules/exact\_stein97.py}) comprises five linear equalities ($h_0, \dots, h_4$) and $97$ indexed inequality slots (Rows $0, \dots, 96$), with complete statements, proofs, $12$ source moment intervals, univariate Bernstein $U_{r_0} - U_r$ upper-anchor expectation corrections, and $5$ non-Fourier analytic exclusions given in Appendix~\ref{app:base97}:
+\begin{itemize}
+  \item \textbf{Active non-Hellinger rows:} Rows $0$--$37$ (box bounds, $W_1 \in [2/5, 29/32]$, McCormick bounds on $\beta v$, six spectral energies, Gaussian Rademacher even moments up to $Y^{12}$, coefficient-cap fourth/sixth-moment bounds, and coupled quadratic-form spectral energies), Rows $40$--$49$ (forward indicator hypercontractivity on $p, q, b$), Rows $50$--$57$ (fourth/fifth conditional regressions and lower Rademacher moments), Rows $58$--$66$ (combined degree-$3$/degree-$5$ chaos calibrations), and Rows $76$--$96$ (quadratic, refined Peano--Stein--Fej\'er, and certified Stein-kernel bootstrap Khintchine coefficient-cap rows).
+  \item \textbf{Permanently disabled and hard-forbidden rows (zero Hellinger, zero external $q \le 8$ bundle, zero unused affine-Khintchine slots):} Biased and balanced Hellinger rows (Rows $38, 39, 67$), banked $q = 7, 8$ stability rows (Rows $68, 97$), and the unused legacy affine-Khintchine envelope slots in \texttt{exact\_envelope.py} (Rows $69$--$75$) carry \emph{identically zero} multipliers across every leaf of \texttt{q9\_cover.json.gz} and both exterior section subcovers, and \texttt{exact\_q9.py} (as well as \texttt{verify\_exterior\_q9.py} and \texttt{certify\_q9.py}) raises \texttt{ArithmeticError} if any multiplier in $\{38, 39, 67, 68, 69, \dots, 75, 97\}$ is nonzero.
+\end{itemize}
+
+For every correlation $r \in [0, r_0]$, define the partial noise operator $T_{r/r_0}^{\mathrm{rest}}$ acting with correlation $r/r_0 \in [0, 1]$ on coordinates $z = (x_2, \dots, x_n)$ while leaving $x_1$ fixed. Since
+\[
+  T_r c + r_0 x_1 T_r d
+  = T_{r/r_0}^{\mathrm{rest}}\!\bigl(T_{r_0}^{\mathrm{rest}} c + r_0 x_1 T_{r_0}^{\mathrm{rest}} d\bigr)
+  = T_{r/r_0}^{\mathrm{rest}}(T_{r_0} g),
+\]
+Jensen's inequality yields $\E[\phi(a + r_0 x_1 b)] \le \E[\phi(T_{r_0} g)]$ for every convex $\phi : [-1, 1] \to \R$ uniformly over $r \in [0, r_0]$ with zero $r$-correction. This partial-noise Jensen identity underpins the $f$-channel forward hypercontractivity rows (Rows~111--114) and Step~1 of the 4-hinge $f$-channel Lorenz rows (Proposition~\ref{prop:lorenz}(c)).
+
+\subsection{Gaussian-Smoothed Fourier--Khintchine Theorem and Coupled \texorpdfstring{$(W_1(d), \E[Y^4])$}{(W1(d), E[Y^4])} Rows (Rows 98, 115--132)}
+
+A central obstruction in high-$v$ boxes is bounding the first-level Fourier weight $W_1(d) = \sum_{j=2}^n \widehat d(j)^2$ of the section indicator $d : \{-1, 1\}^{n-1} \to \{0, 1\}$ jointly with the fourth-moment deficit $2 S_4(c) := 2 \sum_{j=2}^n a_j^4 = 3 v^2 - \E[Y^4]$.
+
+\begin{theorem}[5-Line Gaussian-Smoothed Fourier--Khintchine Bound]\label{thm:fourier_khintchine}
+Let $W = \sum_{i=1}^m u_i X_i$ with independent Rademacher $X_i \in \{\pm 1\}$, nonzero coefficients $u_i \ne 0$ (zero coefficients omitted without loss of generality), $\sum_{i=1}^m u_i^2 = 1$, and $\max_i |u_i| \le \delta < 1$. Let $s > 0$ be arbitrary, $\sigma := \sqrt{1 + s^2}$, $a_0 := \sqrt{2/\pi}$, and $T := \pi / (2\delta)$. Then
+\[
+  \E|W| - a_0 \le a_0(\sigma - 1) + 2 I_{\exp}(T, \sigma^2) + \sum_{i=1}^m \bigl(I_{\mathrm{body}}(u_i; s) + I_{\cos}(u_i; s)\bigr),
+\]
+where
+\begin{align*}
+  I_{\exp}(T, \alpha) &:= \frac{2}{\pi} \int_T^\infty \frac{e^{-\alpha t^2 / 2}}{t^2}\,dt
+    = \frac{2}{\pi}\!\left(\frac{e^{-\alpha T^2/2}}{T} - \sqrt{\frac{\pi\alpha}{2}}\,\operatorname{erfc}\!\left(\sqrt{\frac{\alpha}{2}}\,T\right)\right), \\
+  I_{\mathrm{body}}(u; s) &:= \frac{2}{\pi} \int_0^{\pi/(2|u|)} e^{-\sigma^2 t^2 / 2} \frac{1 - e^{u^2 t^2/2}\cos(u t)}{t^2}\,dt, \\
+  I_{\cos}(u; s) &:= \frac{2}{\pi}\,u^2 \int_{\pi/(2|u|)}^\infty e^{-s^2 t^2 / 2} \frac{|\cos(u t)|^{1/u^2}}{t^2}\,dt.
+\end{align*}
+Moreover, $1 - e^{x^2/2}\cos x \le \frac{x^4}{12} + \frac{x^6}{45} + \frac{43}{10000} x^8$ on $[0, \pi/2]$ (certified in \texttt{exact\_fourier\_w1d.py} via exact Taylor tail on $[0, 3/4]$ and 256-panel 80-bit \texttt{arb} MVT on $[3/4, \pi/2]$), yielding
+\[
+  \frac{I_{\mathrm{body}}(u; s)}{u^4} \le \frac{a_0}{\sigma^3}\!\left(\frac{1}{12} + \frac{u^2}{15\sigma^2} + \frac{15 \cdot 43}{10000}\frac{u^4}{\sigma^4}\right).
+\]
+\end{theorem}
+\begin{proof}
+Let $Z \sim \mathcal{N}(0, 1)$ be independent of $W$. By Jensen's inequality (conditioning on $W$ with $\E Z = 0$, equivalently symmetry $Z \stackrel{d}{=} -Z$ with $|W| \le \frac{1}{2}(|W + sZ| + |W - sZ|)$) and $\E|Z| = a_0$, $\E|W| \le \E|W + s Z| = (\E|W + s Z| - a_0\sigma) + a_0\sigma$. Using the exact Fourier identity $|x| = \frac{1}{\pi}\int_{-\infty}^\infty \frac{1 - \cos(tx)}{t^2}\,dt$ on both $W + sZ$ and $\sigma Z$ gives
+\[
+  \E|W + sZ| - a_0\sigma = \frac{2}{\pi}\int_0^\infty \frac{e^{-s^2 t^2/2}\bigl(e^{-t^2/2} - \prod_{i=1}^m \cos(u_i t)\bigr)}{t^2}\,dt.
+\]
+Split $[0, \infty) = [0, T] \cup [T, \infty)$. On $[0, T]$, every $|u_i t| \le \pi/2$ so $0 \le e^{u_i^2 t^2/2}\cos(u_i t) \le 1$; hence by the telescoping inequality $1 - \prod_{i=1}^m p_i \le \sum_{i=1}^m (1 - p_i)$ for $p_i \in [0, 1]$,
+\[
+  e^{-t^2/2} - \prod_{i=1}^m \cos(u_i t) = e^{-t^2/2}\!\left(1 - \prod_{i=1}^m e^{u_i^2 t^2/2}\cos(u_i t)\right)
+  \le e^{-t^2/2}\sum_{i=1}^m \bigl(1 - e^{u_i^2 t^2/2}\cos(u_i t)\bigr).
+\]
+Extending each nonnegative $i$-th summand from $[0, T]$ to $[0, \pi/(2|u_i|)]$ gives $\sum_i I_{\mathrm{body}}(u_i; s)$. On $[T, \infty)$, the positive term $e^{-\sigma^2 t^2/2}$ integrates directly to $I_{\exp}(T, \sigma^2)$, while weighted AM--GM ($\sum_i u_i^2 = 1$) bounds
+\[
+  \left|\prod_{i=1}^m \cos(u_i t)\right|
+  = \prod_{i=1}^m \bigl(|\cos(u_i t)|^{1/u_i^2}\bigr)^{u_i^2}
+  \le \sum_{i=1}^m u_i^2 |\cos(u_i t)|^{1/u_i^2}.
+\]
+For each $i$, split $[T, \infty) = [T, \pi/(2|u_i|)] \cup [\pi/(2|u_i|), \infty)$ (since $|u_i| \le \delta$ implies $\pi/(2|u_i|) \ge T$). On $[T, \pi/(2|u_i|)]$, $|u_i t| \le \pi/2$ so $|\cos(u_i t)|^{1/u_i^2} \le e^{-t^2/2}$; extending that nonnegative piece to $[T, \infty)$ and summing against $\sum_i u_i^2 = 1$ yields the second copy of $I_{\exp}(T, \sigma^2)$, while the remaining piece on $[\pi/(2|u_i|), \infty)$ equals $I_{\cos}(u_i; s)$. Combining both intervals completes the proof.
+\end{proof}
+
+Consider the two monotone fiber functions $F_+(z) := c(z) + d(z) = g(+1, z)$ and $F_-(z) := c(z) - d(z) = g(-1, z)$ on $\{-1, 1\}^{n-1}$ (which have means $\E[F_\pm] = \pm\beta$ and Fourier level-1 coefficients $\widehat{F_\pm}(j) = a_j \pm \widehat d(j) \ge 0$ for all $j \ge 2$ by monotonicity of $g(\pm 1, \cdot)$, immediately implying the monotonicity cap $|\widehat d(j)| \le a_j \le \beta$). To apply Theorem~\ref{thm:fourier_khintchine} with exact $\beta$-coupling, introduce the \emph{balanced odd-symmetrizations}
+\[
+  \tilde F_\pm(x_0, z) := x_0 F_\pm(x_0 z) : \{-1, 1\}^n \to \{-1, 1\},
+\]
+which satisfy $\E[\tilde F_\pm] = 0$, $\widehat{\tilde F_\pm}(0) = \pm\beta$, and $\widehat{\tilde F_\pm}(j) = \widehat{F_\pm}(j) = a_j \pm \widehat d(j)$ for $j \ge 2$, with $n$-variable linear parts $L_\pm(x_0, z) := \pm\beta x_0 + \sum_{j=2}^n (a_j \pm \widehat d(j)) z_j$. Hence their first-level weights are $w_\pm := W_1(\tilde F_\pm) = \E[L_\pm^2] = \beta^2 + v + W_1(d) \pm \Delta$, where $\Delta := 2 \sum_{j=2}^n a_j \widehat d(j)$ satisfies $|\Delta| \le \min(2\sqrt{v W_1(d)},\, 1 - \beta^2 - v - W_1(d))$ (by Cauchy--Schwarz and $W_1(\tilde F_\pm) \le 1$; by the $\pm$-symmetry exchanging $(\tilde F_+, \tilde F_-)$, we assume without loss of generality that $\Delta \ge 0$), and their fourth-moment sums satisfy $S_4(\tilde F_+) + S_4(\tilde F_-) = 2\beta^4 + 2 S_4(c) + 12 \sum_j a_j^2 \widehat d(j)^2 + 2 \sum_j \widehat d(j)^4$. Applying Theorem~\ref{thm:fourier_khintchine} (together with the five certified refinements detailed in Appendix~\ref{app:fourier_engines}: \texttt{SPLIT}, $m$-\texttt{BIG}, \texttt{NEW\_c}, convex-tangent pairs, and 2D sub-cell polygon/plane fitting) via $w_\pm = \E[\tilde F_\pm L_\pm] \le \E|L_\pm|$, the zero-float module \texttt{exact\_fourier\_w1d.py} certifies for every box $B \times V$ (with optional 2D linear tilts $(g_B, g_V)$ described in Section~\ref{sec:w1d_tilt}):
+\begin{enumerate}
+  \item Either $W_1(d) < 0$ (contradiction, certifying \texttt{excluded="fourier\_w1d"}), or an exact rational upper bound $W_1(d) + g_{B,w}(\beta - B_-) + g_{V,w}(v - V_-) \le w_{1d}^{\max}$;
+  \item An exact rational lower bound $2 S_4(c) = 3 v^2 - \E[Y^4] \ge d_0^{\min} + g_{B,d}(\beta - B_-) + g_{V,d}(v - V_-)$; and
+  \item For each slope $m_s \in \{2/5, 4/5, 7/5, 11/5, 7/2\}$, an exact rational upper bound $B_s$ on $m_s W_1(d) - 2 S_4(c) + g_{B,s}(\beta - B_-) + g_{V,s}(v - V_-)$, yielding
+  \[
+    m_s W_1(d) + \bigl(\E[Y^4] - 3(V_- + V_+) v\bigr) + g_{B,s}(\beta - B_-) + g_{V,s}(v - V_-) \le B_s - 3 V_- V_+.
+  \]
+\end{enumerate}
+Since $\beta = \E d$ and $v = \E[Y^2]$, every linear tilt $g_B(\beta - B_-) + g_V(v - V_-)$ enters the pointwise polynomial linearly as $g_B d + g_V Y^2$ with RHS shift $g_B B_- + g_V V_-$. By Parseval on the Boolean indicator $d$ ($\E[d^2] = \beta = \beta^2 + \sum_{k \ge 1} W_k(d)$), the following spectral inequalities hold uniformly for every $r \in [0, r_0]$:
+\begin{itemize}
+  \item \textbf{Row 98 ($b^2$):} $\E[b^2] = \beta^2 + \sum_{k \ge 1} r^{2k} W_k(d) \le (1 - r_0^4)\beta^2 + r_0^4 \beta + (r_0^2 - r_0^4) W_1(d)$ since $r^2 \le r_0^2$ and $r^{2k} \le r_0^4$ for all $k \ge 2$. Replacing $\beta^2 \le (B_- + B_+)\beta - B_- B_+$ yields $\E[b^2 - m_w d + (r_0^2 - r_0^4)(g_{B,w} d + g_{V,w} Y^2)] \le z_w$, where $m_w := (1 - r_0^4)(B_- + B_+) + r_0^4$ and $z_w := -(1 - r_0^4) B_- B_+ + (r_0^2 - r_0^4)(w_{1d}^{\max} + g_{B,w} B_- + g_{V,w} V_-)$.
+  \item \textbf{Row 115 ($b^2 - r_0^2 d b$):} Expanding in Fourier degrees gives
+  \[
+    \E[b^2 - r_0^2 d b] = (1 - r_0^2)\beta^2 + r(r - r_0^2) W_1(d) + \sum_{k \ge 2} r^k (r^k - r_0^2) W_k(d).
+  \]
+  For all $r \in [0, r_0]$ and $k \ge 2$, $r^k \le r_0^2$, so every higher-degree term is nonpositive. At $k = 1$, $r \mapsto r(r - r_0^2)$ achieves its maximum on $[0, r_0]$ at $r = r_0$, giving $r(r - r_0^2) \le r_0^2(1 - r_0)$. Thus
+  \[
+    \E[b^2 - r_0^2 d b] \le (1 - r_0^2)\beta^2 + r_0^2(1 - r_0) W_1(d) \qquad \forall r \in [0, r_0].
+  \]
+  \item \textbf{Row 116 ($d b$):} $\E[db] = \beta^2 + r W_1(d) + \sum_{k \ge 2} r^k W_k(d) \le (1 - r_0^2)\beta^2 + r_0^2 \beta + (r_0 - r_0^2) W_1(d)$.
+  \item \textbf{Row 117 and Rows 118--132:} Row~117 imposes $\E[Y^4 - 3(V_- + V_+) Y^2 + g_{B,d} d + g_{V,d} Y^2] \le -3 V_- V_+ - d_0^{\min} + g_{B,d} B_- + g_{V,d} V_-$. Rows 118--132 substitute the coupled $(W_1(d), 2S_4(c))$ inequality into Rows 115, 98, and 116 for each of the five slopes $m_s \in \{2/5, 4/5, 7/5, 11/5, 7/2\}$.
+\end{itemize}
+
+\subsection{Tilted 2D Sub-Cell Envelopes, Cosine-Lattice Bounds, and the \texorpdfstring{$S_4$}{S4}-Lagrange Dual (\texttt{w1d\_tilt} Modes 1--4)}\label{sec:w1d_tilt}
+
+Along the discrete majority ridge ($\beta \in [0.25, 0.55]$, $v \in [0.45, 0.62]$), box-uniform constant bounds suffer severe interval wrapping and the $2\beta^4$ padding of $F_\pm = c \pm d$ loses tightness near $\mathrm{Maj}_3$ and $\mathrm{Maj}_5$. Four strictly stronger, backward-compatible zero-float \texttt{flint.arb} engines (\texttt{w1d\_tilt} $\in \{1, 2, 3, 4\}$ in \texttt{exact\_fourier\_w1d.py}) eliminate these bottlenecks:
+
+\begin{proposition}[Cosine-Lattice $2S_4(c)$ Bound (\texttt{certify\_cos2pi\_d0\_arb})]\label{prop:cos2pi}
+Let $c : \{-1, 1\}^{n-1} \to \{-1, 0, +1\}$ satisfy $\E[c^2] = 1 - \beta$ with linear part $Y = \sum_{j=2}^n a_j z_j$, $\E[Y^2] = v$, and $\max_{j \ge 2} |a_j| \le \beta$. For any box $(\beta, v) \in [B_-, B_+] \times [V_-, V_+]$ with $B_+ < 74/100$ (a conservative sub-threshold of $3/4$):
+\[
+  \prod_{j=2}^n \cos(2\pi a_j) = \E[\cos(2\pi Y)] \ge 1 - 2\pi^2(1 - \beta - v) \ge 1 - 2\pi^2(1 - B_- - V_-) =: P_{\min}.
+\]
+When $P_{\min} > 0$, the set $A := \{j \ge 2 : |a_j| \in (1/4, B_+]\}$ has even cardinality $k = |A|$. If $k = 0$ ($A = \emptyset$), then $\prod_{j=2}^n \cos(2\pi a_j) \le \exp(-2\pi^2 V_-)$; if $k \ge 2$ is even, then $U := \sum_{j \in A} a_j^2$ satisfies $k/16 < U \le \min(V_+, k B_+^2)$ and
+\[
+  \prod_{j=2}^n \cos(2\pi a_j) \le G_k(U) := \bigl(-\cos(2\pi\sqrt{U/k})\bigr)^k \exp\!\bigl(-2\pi^2 \max(0, V_- - U)\bigr).
+\]
+Consequently, certifying $\exp(-2\pi^2 V_-) < P_{\min}$ rules out $k = 0$, certifying $G_k(U) < P_{\min}$ for $U \le U_{\mathrm{lb}}(k)$ yields $S_4(c) \ge U_{\mathrm{lb}}(k)^2 / k$ (by Cauchy--Schwarz on $A$; any even $k$ with $U_{\mathrm{lb}}(k)^2 / k > B_+^2 V_+$ is also pruned since $S_4(c) \le \beta^2 v \le B_+^2 V_+$), and the box is excluded if no even $k \ge 0$ is feasible.
+\end{proposition}
+\begin{proof}
+Because $c \in \{-1, 0, +1\} \subseteq \mathbb{Z}$, $1 - \cos(2\pi y) = 2\sin^2(\pi(y - c)) \le 2\pi^2(y - c)^2$ for all $y \in \R$; taking expectations and using $\E[(c - Y)^2] = 1 - \beta - v \le 1 - B_- - V_-$ gives the first display. For $a \in [0, 1/4]$, $0 \le \cos(2\pi a) \le e^{-2\pi^2 a^2}$; for $a \in (1/4, 3/4)$, $\cos(2\pi a) < 0$ so $k = |A|$ must be even whenever $P_{\min} > 0$. Setting $f(u) := -\log(-\cos(2\pi\sqrt{u}))$ on $(1/16, 9/16)$, direct differentiation gives $f''(u) = \frac{\pi}{2 u^{3/2} \cos^2(s)}\bigl(s - \frac{1}{2}\sin(2s)\bigr) > 0$ ($s = 2\pi\sqrt{u} > 0$), so Jensen's inequality on $A$ yields $\prod_{j \in A} (-\cos(2\pi a_j)) \le (-\cos(2\pi\sqrt{U/k}))^k$.
+\end{proof}
+
+\begin{theorem}[2-Point Gaussian-Averaged Neyman--Pearson + $S_4$-Lagrange Dual (\texttt{w1d\_tilt} = 4)]\label{thm:s4_lagrange}
+Let $W = \sum_{j=1}^m u_j X_j$ be a normalized Rademacher sum ($\sum u_j^2 = 1$, $u_j \ne 0$, $\max_j |u_j| \le \delta < 1$, $S := \sum u_j^4$).
+\begin{enumerate}
+  \item \textbf{Audited exponential body lemma:} For all $x \in [0, \pi/2]$,
+  \[
+    0 \le e^{-x^2/2} - \cos x \le \frac{1}{12} x^4 e^{-x^2/5}
+  \]
+  (verified from scratch in \texttt{exact\_fourier\_w1d.audit\_exp\_body\_constant()} via exact Taylor series on $[0, 1/2]$ and 128-panel \texttt{arb} MVT on $[1/2, \pi/2]$). By telescoping products, for all $t \in [0, T]$ ($T = \pi/(2\delta)$),
+  \[
+    0 \le e^{-t^2/2} - \prod_{j=1}^m \cos(u_j t) \le \frac{1}{12} S\, t^4 \exp\!\left(-\frac{1 - \frac{3}{5}\delta^2}{2}\,t^2\right).
+  \]
+  \item \textbf{$S_4$-Lagrange dual cosine-tail bound:} For every $t \ge T$ and every Lagrange multiplier $\lambda \ge 0$, writing $w_j = u_j^2 \in (0, \delta^2]$ ($\sum w_j = 1$, $\sum w_j^2 = S$),
+  \[
+    \prod_{j=1}^m |\cos(u_j t)|
+    = \exp\!\left(\sum_{j=1}^m w_j \frac{\log|\cos(\sqrt{w_j} t)|}{w_j}\right)
+    \le \exp\!\bigl(\lambda S + H_\lambda(t)\bigr),
+  \]
+  where $H_\lambda(t) := \sup_{w \in (0, \delta^2]} \bigl(\frac{\log|\cos(\sqrt{w} t)|}{w} - \lambda w\bigr)$. On any panel $t \in [t_a, t_b]$, the $k = 0$ main lobe $x = \sqrt{w} t \in (0, \frac{\pi}{2}]$ contributes at most $-t_a^2/2$, each active left half-lobe $x \in [(k - \frac{1}{2})\pi, \min(k\pi, \delta t_b)]$ ($k \ge 1$) satisfies $\frac{\log|\cos x|}{w} - \lambda w \le -\psi_k(x)$ where
+  \[
+    \psi_k(x) := \frac{t_a^2}{2}\!\left(\frac{k\pi}{x} - 1\right)^2 + \frac{t_a^2}{12}\!\left(\frac{(k\pi - x)^2}{x}\right)^2 + \frac{\lambda}{t_b^2} x^2
+  \]
+  is strictly convex on $(0, k\pi]$, and every right half-lobe $x \in (k\pi, (k + \frac{1}{2})\pi)$ is strictly dominated by $-\psi_k(k\pi)$. Thus $\max\!\bigl(-t_a^2/2,\; \max_{k \ge 1} (-\min \psi_k)\bigr)$ gives a rigorous \texttt{arb} upper bound on $\sup_{t \in [t_a, t_b]} H_\lambda(t)$.
+  \item \textbf{2-point Gaussian-averaged Neyman--Pearson functional:} For any rational parameters $\mu \ge 0$, $\Delta \ge 0$, $\tau > 0$, let $\nu = \frac{1}{2}\mathcal{N}(\mu - \Delta, \tau^2) + \frac{1}{2}\mathcal{N}(\mu + \Delta, \tau^2)$ and
+  \[
+    \Phi_{\mu,\Delta,\tau}(w) := \E_{M \sim \nu}\!\left[(w - M)_+ + (-w - M)_+\right],
+  \]
+  with exact cosine-modulated Gaussian Fourier representation $\Phi_{\mu,\Delta,\tau}(w) = \Phi_{\mu,\Delta,\tau}(0) + \frac{2}{\pi}\int_0^\infty \frac{1 - \cos(tw)}{t^2}\cos(\mu t)\cos(\Delta t)\,e^{-\tau^2 t^2/2}\,dt$. For any $\{0, \pm 1\}$-valued $h$ with $\E|h| = p$, Neyman--Pearson gives $\E[h W] \le p\,\mu + \E[\Phi_{\mu,\Delta,\tau}(W)]$, and combining Parts~1--2 yields the exact zero-float upper bound
+  \[
+    \E[\Phi_{\mu,\Delta,\tau}(W)] - \E[\Phi_{\mu,\Delta,\tau}(Z)] \le M_{\mathrm{body}} S + I_{\exp} + \sum_j c_j \min\!\bigl(1, \exp(\lambda_j S + H_j)\bigr).
+  \]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\emph{Part 1.} Let $a_j := e^{-u_j^2 t^2/2}$ and $b_j := \cos(u_j t)$ for $t \in [0, T]$, so $0 \le b_j \le a_j \le 1$ and $a_j - b_j \le \frac{1}{12} u_j^4 t^4 e^{-u_j^2 t^2/5}$. Telescoping gives
+\[
+  e^{-t^2/2} - \prod_{j=1}^m \cos(u_j t)
+  = \sum_{j=1}^m \Bigl(\prod_{i<j} a_i\Bigr)(a_j - b_j)\Bigl(\prod_{i>j} b_i\Bigr)
+  \le \sum_{j=1}^m \frac{1}{12} u_j^4 t^4 e^{-u_j^2 t^2/5} \exp\!\left(-\frac{(1 - u_j^2) t^2}{2}\right),
+\]
+since $b_i \le a_i$ for all $i > j$. Because $\frac{1 - u_j^2}{2} + \frac{u_j^2}{5} = \frac{1 - \frac{3}{5} u_j^2}{2} \ge \frac{1 - \frac{3}{5}\delta^2}{2}$, factoring out the exponential and summing $\sum_j u_j^4 = S$ proves Part~1.
+
+\emph{Part 2.} Adding and subtracting $\lambda \sum_j w_j^2 = \lambda S$ in the exponent yields $\prod_j |\cos(u_j t)| \le \exp(\lambda S + H_\lambda(t))$ since $\sum_j w_j = 1$. On $t \in [t_a, t_b]$, write $x = \sqrt{w}\,t \in (0, \delta t_b]$. On the $k = 0$ main lobe $x \in (0, \pi/2]$, $\log(\cos x) \le -x^2/2$ and $\lambda w \ge 0$ give $\frac{\log|\cos x|}{w} - \lambda w \le -t^2/2 \le -t_a^2/2$. For $k \ge 1$ and $x \in [(k - \frac{1}{2})\pi, k\pi]$, setting $z := k\pi - x \in [0, \pi/2]$ gives $|\cos x| = \cos z$, and integrating $\tan z \ge z + z^3/3$ yields $\log(\cos z) \le -\frac{1}{2}z^2 - \frac{1}{12}z^4$. Dividing by $w = x^2/t^2$ and using $t \ge t_a$, $w = x^2/t^2 \ge x^2/t_b^2$ gives $\frac{\log|\cos x|}{w} - \lambda w \le -\psi_k(x)$. Direct differentiation on $(0, k\pi]$ gives $\psi_k''(x) = t_a^2 \frac{k\pi(3k\pi - 2x)}{x^4} + \frac{t_a^2}{6}\frac{(k\pi - x)^2(3k^2\pi^2 + 2k\pi x + x^2)}{x^4} + \frac{2\lambda}{t_b^2} \ge t_a^2 \frac{k^2\pi^2}{x^4} > 0$ (the first term is strictly positive since $3k\pi - 2x \ge k\pi$, while the second and third terms are nonnegative), so $\psi_k$ is strictly convex and bounded below by any \texttt{arb}-certified tangent line. Finally, on any right half-lobe $x \in (k\pi, (k + \frac{1}{2})\pi)$, $\log|\cos x| \le 0$ and $\lambda \ge 0$ give $\frac{\log|\cos x|}{w} - \lambda w \le -\lambda \frac{x^2}{t^2} \le -\lambda \frac{(k\pi)^2}{t_b^2} = -\psi_k(k\pi)$, so right half-lobes never exceed the left half-lobe endpoint $x = k\pi$.
+
+\emph{Part 3.} For every $w \in \R$, $h \in \{0, \pm 1\}$, and every real threshold $M \in \R$ (including $M < 0$, which occurs with positive probability whenever $\tau > 0$), checking the three values $h \in \{-1, 0, +1\}$ verifies the unconditional pointwise inequality
+\[
+  h w \le M |h| + (w - M)_+ + (-w - M)_+
+\]
+(at $h = 0$, the RHS is $\ge 0$; at $h = \pm 1$, $\pm w - M \le (\pm w - M)_+ \le (w - M)_+ + (-w - M)_+$ regardless of the sign of $M$). Taking expectation over independent $M \sim \nu$ (with $\E M = \mu$) and then over $(h, W)$ yields $\E[h W] \le p\,\mu + \E[\Phi_{\mu,\Delta,\tau}(W)]$. For the Fourier representation, differentiating twice gives $\Phi''_{\mu,\Delta,\tau}(w) = p_\nu(w) + p_\nu(-w)$, whose cosine transform is $2\cos(\mu t)\cos(\Delta t) e^{-\tau^2 t^2/2}$; hence
+\[
+  \E[\Phi_{\mu,\Delta,\tau}(W)] - \E[\Phi_{\mu,\Delta,\tau}(Z)]
+  = \frac{2}{\pi}\int_0^\infty \frac{\cos(\mu t)\cos(\Delta t)\,e^{-\tau^2 t^2/2}}{t^2}\!\left(e^{-t^2/2} - \prod_{j=1}^m \cos(u_j t)\right)dt.
+\]
+Splitting at $T = \pi/(2\delta)$ and bounding the positive part of the integrand on $[0, T]$ via Part~1 (giving $M_{\mathrm{body}} S$) and the tail on $[T, \infty)$ via $e^{-t^2/2}$ (giving $I_{\exp}$) plus $|\prod_j \cos(u_j t)| \le \min(1, \exp(\lambda_j S + H_j))$ on each panel via Part~2 completes the proof.
+\end{proof}
+
+Applying Theorem~\ref{thm:s4_lagrange} directly to both the ternary section $c$ ($\E|c| = 1 - \beta$, eliminating the $\beta x_0$ coordinate entirely) and the two \emph{minority} binary fiber indicators
+\[
+  h_\pm(z) := \frac{1 \mp (c(z) \pm d(z))}{2} \in \{0, 1\}, \qquad \E[h_\pm] = \frac{1 - \beta}{2},
+\]
+yields the \texttt{w1d\_tilt = 4} engine (\texttt{certify\_ey4\_w1d\_tilted\_v3\_arb}) on adaptive up-to-$2 \times 2$ sub-cells of $B \times V$ (\texttt{\_subcell\_grid\_dims}). Letting $L_\pm^{\mathrm{fib}}(z) := \sum_{j=2}^n (a_j \pm \widehat d(j)) z_j$ denote the $(n-1)$-variable fiber linear part (omitting the $\pm\beta x_0$ coordinate), its variance is $v_\pm := W_1(F_\pm) = v + W_1(d) \pm \Delta = w_\pm - \beta^2 \le 1 - \beta^2$ (since $\Var(F_\pm) = 1 - \beta^2$) and its fourth-moment sum avoids the $2\beta^4$ padding:
+\[
+  S_4(F_+) + S_4(F_-) = \sum_{j=2}^n \bigl((a_j + \widehat d(j))^4 + (a_j - \widehat d(j))^4\bigr)
+  = 2 S_4(c) + 12\sum_{j=2}^n a_j^2 \widehat d(j)^2 + 2\sum_{j=2}^n \widehat d(j)^4.
+\]
+Moreover, $h_\pm$ satisfies the influence cap $|a_j \pm \widehat d(j)| = 2|\widehat{h_\pm}(j)| \le 2\E[h_\pm] = 1 - \beta$ for every $j \ge 2$ (tightening $\delta$ whenever $1 - \beta < 2\beta$), and for the normalized symmetric fiber sum $W_\pm^{\mathrm{fib}} := L_\pm^{\mathrm{fib}} / \sqrt{v_\pm}$, one-sided Neyman--Pearson $h_\pm(\mp W_\pm^{\mathrm{fib}}) \le M h_\pm + (\mp W_\pm^{\mathrm{fib}} - M)_+$ together with symmetry $\E[(\mp W_\pm^{\mathrm{fib}} - M)_+] = \frac{1}{2}\E[(W_\pm^{\mathrm{fib}} - M)_+ + (-W_\pm^{\mathrm{fib}} - M)_+]$ eliminates a factor of $2$:
+\[
+  \sqrt{v_\pm} = 2\E\!\left[h_\pm (\mp W_\pm^{\mathrm{fib}})\right] \le (1 - \beta)\mu + \E\!\left[\Phi_{\mu,\Delta,\tau}(W_\pm^{\mathrm{fib}})\right].
+\]
+This produces independent exact rational slopes $(g_B, g_V)$ that are substantially sharper along the majority ridge, while modes $0$--$3$ retain un-tilted and 1D/2D tilted sub-cell envelopes with \texttt{NEW\_c}, \texttt{cos2pi}, and convex-tangent $m$-big refinements (Appendix~\ref{app:fourier_engines}) across the cover; in total, \TotalTiltLeaves{} certified leaves use tilted modes $1$--$4$.
+
+\subsection{Borell \texorpdfstring{$\sqrt{\cdot}$}{sqrt}-Reverse Hypercontractivity and Complement Hypercontractivity (Rows 99--114)}
+For any Boolean indicator $h : \{-1, 1\}^m \to \{0, 1\}$ with mean $\mu = \E h$, Borell's reverse hypercontractivity~\cite{Borell82} at $q_r = 1/2$ yields
+\[
+  \E\!\left[\sqrt{T_r h}\right] \ge \mu^{1/(2 - r^2)} \ge \mu^{1/(2 - r_0^2)} \qquad \forall r \in [0, r_0],
+\]
+because $r \mapsto \mu^{1/(2 - r^2)}$ is decreasing in $r \in [0, 1]$ for $\mu \in [0, 1]$. Define the four indicator families (using $a = T_r c, b = T_r d$):
+\[
+  u_1 := \frac{1 - b + a}{2} = T_r \1_{\{c=+1\}},\quad u_2 := \frac{1 - b - a}{2} = T_r \1_{\{c=-1\}} \quad\Bigl(\mu = \frac{1-\beta}{2}\Bigr),
+\]
+$b = T_r d$ ($\mu = \beta$), $1 - b = T_r(1 - d)$ ($\mu = 1 - \beta$), and
+\[
+  v_1 := \frac{1 + b + a}{2} = T_r \1_{\{c+d=+1\}},\quad v_2 := \frac{1 + b - a}{2} = T_r \1_{\{c-d=-1\}} \quad\Bigl(\mu = \frac{1+\beta}{2}\Bigr).
+\]
+Since $\mu \mapsto -\mu^{1/(2-r_0^2)}$ is convex on $[0, 1]$, replacing it by its exact rational upper secant over $[\mu_-, \mu_+]$ yields Rows 99--102 (averaged over $(u_1, u_2)$ and $(v_1, v_2)$ so the rows remain reflection-invariant). Inside \texttt{positive\_q9}, every $-\sqrt{X(t, b)}$ term is handled with zero relaxation via exact rational AM--GM tangents $-\sqrt{X} \ge -\frac{X}{2s} - \frac{s}{2}$ ($s > 0$) refined under adaptive Bernstein subdivision.
+
+Similarly, forward indicator hypercontractivity~\cite{Bonami70,Beckner75} $\E[(T_r h)^k] \le \mu^{k/(1+(k-1)r_0^2)}$ (using exact convex upper secants of $\mu \mapsto \mu^{k/(1+(k-1)r_0^2)}$ on $[\mu_-, \mu_+]$ since $k/(1+(k-1)r_0^2) \ge 1$) yields Rows 103--106 on $1 - b$ ($k \in \{2, 3, 4, 6\}$), Rows 107--110 on $\frac{1}{2}(v_1^k + v_2^k)$ ($k \in \{2, 3, 4, 6\}$), and Rows 111--114 on $\frac{1}{4}(f_1^k + (1 - f_1)^k + f_2^k + (1 - f_2)^k)$ ($k \in \{3, 4, 6, 8\}$), where $f_1 := \frac{1 + a + r_0 b}{2}$, $f_2 := \frac{1 + a - r_0 b}{2}$ correspond to the $x_1 = \pm 1$ branches of $\frac{1 + T_r c + r_0 x_1 T_r d}{2}$ (mean $1/2$) and follow from the partial-noise Jensen identity $T_r c + r_0 x_1 T_r d = T_{r/r_0}^{\mathrm{rest}}(T_{r_0} g)$ applied to the balanced indicator $\frac{1 + g}{2}$ and its complement $\frac{1 - g}{2}$.
+
+\subsection{Exact Cubic Eaton--Pinelis Rademacher Tail Bounds}
+For any threshold $t > 0$ and any linear Rademacher sum $Y = \sum_{i=2}^n a_i z_i$ with $\E[Y^2] = v \le V_+$ ($V_+ > 0$; at $V_+ = 0$, $Y \equiv 0$ and the LHS is $0$), the function $x \mapsto (|x| - t)_+^3$ belongs to the Pinelis class $\mathcal{F}_3$ (even functions with nondecreasing convex second derivative on $[0, \infty)$, equivalently nonnegative nondecreasing right third derivative), so the Eaton--Pinelis theorem~\cite{Eaton70,Pinelis94} (Pinelis 1994, Theorem~2.5) gives
+\[
+  \E\!\left[(|Y| - t)_+^3\right] \le \E\!\left[(|\sqrt{V_+} Z| - t)_+^3\right]
+  = 2 V_+^{3/2} \Bigl((u^2 + 2)\varphi(u) - u(u^2 + 3)\Phi(-u)\Bigr), \qquad u := \frac{t}{\sqrt{V_+}},
+\]
+where $\varphi, \Phi$ are the standard normal density and CDF. The verifier \texttt{exact\_q9.py} computes an exact zero-float \texttt{flint.arb} rational upper bound on the RHS, and handles the piecewise polynomial $(y - t)_+^3$ on $y \in [0, \infty)$ with \emph{zero relaxation}: it pre-splits $[0, K]$ at all active thresholds $0 < t_1 < \dots < t_m < K$ so that $(y - t_i)_+^3$ is an exact polynomial on every sub-interval $[t_j, t_{j+1}]$ and on the unbounded tail $y \ge K$.
+
+\subsection{The 4-Line Exact Even-Degree Spectral Cap \texorpdfstring{$W_{\mathrm{even}}(c)$}{W\_even(c)}}\label{sec:weven}
+
+In the near-Gaussian corner $\beta \in [0, 0.04]$, $v \approx 2/\pi$, any balanced monotone section function $c \in \{-1, 0, +1\}$ has almost all of its mass aligned with $\operatorname{sgn}(Y)$, which is an \emph{odd} function of $z \in \{-1, 1\}^{n-1}$. Consequently, its even-degree Fourier weight
+\[
+  W_{\mathrm{even}}(c) := \sum_{\substack{S \subseteq \{2,\dots,n\} \\ |S| \ge 2 \text{ even}}} \widehat c(S)^2
+\]
+vanishes as $(\beta, v) \to (0, 2/\pi)$.
+
+\begin{theorem}[Even-Degree Spectral Cap]\label{thm:weven}
+Let $c : \{-1, 1\}^m \to \{-1, 0, +1\}$ satisfy $\E c = 0$, $\E[c^2] = 1 - \beta$, and let $Y(z) = \sum_{i=1}^m a_i z_i$ be its linear part with $a_i := \widehat c(i)$, $\max_i |a_i| \le \beta$, and $\E[Y^2] = v > 0$. For every $\sigma > 0$,
+\begin{equation}\label{eq:weven}
+  W_{\mathrm{even}}(c) \le \frac{\E|Y| - v}{2\sigma} + \frac{\sigma}{\sqrt{\sigma^2 + v}} + 2\Phi\!\left(-\frac{\pi\sigma}{2\beta}\right),
+\end{equation}
+where $\Phi$ is the standard normal CDF (note that $\beta = 0$ is vacuous alongside $v > 0$ on finite cubes, and the last term vanishes continuously as $\beta \to 0^+$).
+\end{theorem}
+\begin{proof}
+Decompose $c = c^{\mathrm{even}} + c^{\mathrm{odd}}$ and set $I(z) := (c^{\mathrm{even}}(z))^2$.
+\begin{enumerate}
+  \item \textbf{Pointwise budget:} Checking all nine pairs in $\{-1, 0, +1\}^2$ gives $I(z) + |c^{\mathrm{odd}}(z)| \le 1$, and $a_i = \widehat c(i)$ gives $v = \E[c Y] = \E[c^{\mathrm{odd}} Y] \le \E[|c^{\mathrm{odd}}|\,|Y|]$, hence $\E[I |Y|] \le \E|Y| - v$.
+  \item \textbf{Elementary exponential inequality:} For every $u \ge 0$, $1 - e^{-u^2/2} \le u/2$ (trivial for $u \ge 2$; $1 - e^{-u^2/2} \le u^2/2 \le u/2$ on $[0, 1]$; on $[1, 2]$, $h(u) = u/2 - 1 + e^{-u^2/2}$ is convex with $h''(u) = (u^2 - 1)e^{-u^2/2} \ge 0$ and unique critical point $u_* \in (1, 2)$ satisfying $h(u_*) = \frac{(u_* - 1)^2}{2 u_*} > 0$). Setting $u = |Y|/\sigma$ gives $W_{\mathrm{even}}(c) = \E[I] \le \frac{\E[I|Y|]}{2\sigma} + \E[e^{-Y^2/(2\sigma^2)}]$.
+  \item \textbf{Hubbard--Stratonovich smoothing:} For $Z \sim \mathcal{N}(0, 1)$ independent of $Y$, $\E[e^{-Y^2/(2\sigma^2)}] = \E_Z[\prod_i \cos(a_i Z/\sigma)] \le \E_Z[e^{-v Z^2/(2\sigma^2)}] + \Prb(|Z| > \frac{\pi\sigma}{2\beta}) = \frac{\sigma}{\sqrt{\sigma^2 + v}} + 2\Phi(-\frac{\pi\sigma}{2\beta})$, using $\cos x \le e^{-x^2/2}$ on $[-\pi/2, \pi/2]$. \qedhere
+\end{enumerate}
+\end{proof}
+
+On a box $[B_-, B_+] \times [V_-, V_+]$ with $V_- > 0$ and $\delta_{\max} := B_+/\sqrt{V_-} < 1$, Theorem~\ref{thm:fourier_khintchine} certifies $\E|Y| \le \alpha_{\max}\sqrt{v}$ at $\delta_{\max}$ (in \texttt{weven\_rhs\_arb}, when $\delta_{\max} \ge 9/10$ we soundly fall back to the trivial Cauchy--Schwarz cap $\alpha_{\max} = 1$, and when $V_- = 0$ we fall back to the Parseval cap $1 - B_- - V_-$), and maximizing $\alpha_{\max}\sqrt{v} - v$ over $v \in [V_-, V_+]$ yields a rigorous rational upper bound $W_{\mathrm{ev}}^{\max} \ge W_{\mathrm{even}}(c)$. Writing $W_{\mathrm{odd},\ge 3}(c) := \sum_{|S| \ge 3\text{ odd}} \widehat c(S)^2 = 1 - \beta - v - W_{\mathrm{even}}(c)$, we obtain three pure degree-2 polynomial rows valid for all $r \in [0, r_0]$ (\texttt{"weven"} in \texttt{exact\_q9.py}):
+\begin{align*}
+  \E\!\left[a^2 + r_0^6 d - (r_0^2 - r_0^6) Y^2\right] &\le r_0^6 + (r_0^4 - r_0^6) W_{\mathrm{ev}}^{\max}, \\
+  \E\!\left[c a + r_0^3 d - (r_0 - r_0^3) Y^2\right] &\le r_0^3 + (r_0^2 - r_0^3) W_{\mathrm{ev}}^{\max}, \\
+  \E\!\left[a^2 - r_0^3 c a - (r_0^2 - r_0^4) Y^2\right] &\le (r_0^4 - r_0^5) W_{\mathrm{ev}}^{\max}.
+\end{align*}
+The first two follow by termwise monotonicity on $r \in [0, r_0]$ ($r^{2k} \le r_0^4$ for even $k \ge 2$ and $\le r_0^6$ for odd $k \ge 3$, and $r^k \le r_0^2$ / $r_0^3$ respectively). For the third row, $\E[a^2 - r_0^3 ca] = r(r - r_0^3) v + \sum_{k \ge 2\text{ even}} r^k(r^k - r_0^3) W_k(c) + \sum_{k \ge 3\text{ odd}} r^k(r^k - r_0^3) W_k(c)$; every odd $k \ge 3$ term is nonpositive since $r^k \le r_0^3$, every even $k \ge 4$ term is nonpositive since $r^k \le r_0^4 \le r_0^3$, the $k = 1$ multiplier $r(r - r_0^3)$ is convex in $r$ with values $0$ at $r = 0$ and $r_0^2 - r_0^4$ at $r = r_0$, and the $k = 2$ multiplier $r^2(r^2 - r_0^3)$ is convex in $r^2 \in [0, r_0^2]$ with values $0$ at $r = 0$ and $r_0^4 - r_0^5$ at $r = r_0$.
+
+\subsection{Low-\texorpdfstring{$\beta$}{beta} Gaussian-Chaos Cuts: \texorpdfstring{$\E[e^{-g Y^2}]$}{E[exp(-g Y^2)]} (\texttt{exp\_y}) and Self-Adjoint Linear \texorpdfstring{$\operatorname{erf}(\beta_0 Y)$}{erf(beta\_0 Y)} (\texttt{erf\_lin})}\label{sec:lowb}
+
+In the small-influence regime $\beta \in [0, 1/10]$, $v \approx 2/\pi$ (\TotalLowbLeaves{} certified leaves), the linear form $Y = \sum_{j=2}^n a_j z_j$ is close to Gaussian $\mathcal{N}(0, v)$ with maximum influence $\max_j |a_j| \le \alpha := B_+$, and $a = T_\rho c \approx \operatorname{erf}(\beta_* Y)$. Two smooth zero-float \texttt{flint.arb} cut families (\texttt{exp\_gy2\_bounds\_arb} and \texttt{erf\_lin\_err\_arb} in \texttt{exact\_q9.py}) lock the marginal of $Y$ and the regression of $a = T_\rho c$ onto $Y$:
+
+\begin{proposition}[{Two-Sided $\E[e^{-g Y^2}]$ and Self-Adjoint $\operatorname{erf}(\beta_0 Y)$ Bounds}]\label{prop:lowb}
+Let $0 < r_- \le r_+ < 1$, $0 \le B_- \le B_+ \le 1$, and $0 \le V_- \le V_+$. Let $c : \{-1, 1\}^{n-1} \to \{-1, 0, +1\}$ with $\E[c^2] = 1 - \beta$ ($\beta \in [B_-, B_+]$), $a = T_r c$ ($r \in [r_-, r_+]$), and $Y = \sum_{j=2}^n a_j z_j$ with $\sum a_j^2 = v \in [V_-, V_+]$ and $\max_j |a_j| \le \alpha := B_+$.
+\begin{enumerate}
+  \item \textbf{Two-sided $\E[e^{-g Y^2}]$ (\texttt{exp\_y}):} For any $g > 0$ and $\alpha > 0$,
+  \begin{align*}
+    \E[e^{-g Y^2}] &\ge \frac{1}{\sqrt{1 + 2 g V_+}} - 3 c_0 \alpha^2 (2g)^2 \max_{v \in [V_-, V_+]} \frac{v}{(1 + 2 g v)^{5/2}} - 2\operatorname{erfc}\!\left(\frac{u_0}{2\alpha\sqrt{g}}\right), \\
+    \E[e^{-g Y^2}] &\le \frac{1}{\sqrt{1 + 2 g V_-}} + \operatorname{erfc}\!\left(\frac{\pi}{4\alpha\sqrt{g}}\right),
+  \end{align*}
+  where $u_0 := 5/4$ and $c_0 := (-\log\cos u_0 - u_0^2/2)/u_0^4 > 0$ (the maximum on $[V_-, V_+]$ is attained at $\{V_-, V_+, \operatorname{clip}_{[V_-, V_+]}(\frac{1}{3g})\}$). In the $\alpha \to 0^+$ Gaussian limit $Y \sim \mathcal{N}(0, v)$ (and also for finite-$n$ boxes with $\alpha = B_+ = 0$, which force $v = V_- = 0$), both error terms vanish and $(1 + 2g V_+)^{-1/2} \le \E[e^{-g Y^2}] \le (1 + 2g V_-)^{-1/2}$.
+  \item \textbf{Self-adjoint $\operatorname{erf}(\beta_0 Y)$ (\texttt{erf\_lin}):} For any scale $\beta_0 > 0$, define the geometric-mean matched scale $\beta_* := (\gamma_{\min}\gamma_{\max})^{1/2}$, where
+  \[
+    \gamma_{\min}^2 := \frac{\beta_0^2 r_-^2}{1 + 2\beta_0^2(1 - r_-^2)V_+}, \qquad
+    \gamma_{\max}^2 := \frac{\beta_0^2 r_+^2}{1 + 2\beta_0^2(1 - r_+^2)V_-}.
+  \]
+  Then uniformly over $(r, \beta, v) \in [r_-, r_+] \times [B_-, B_+] \times [V_-, V_+]$,
+  \begin{align*}
+    \left|\E\!\left[a \operatorname{erf}(\beta_0 Y) - c \operatorname{erf}(\beta_* Y)\right]\right|
+    &\le \sqrt{1 - B_-}\,\bigl\|T_r[\operatorname{erf}(\beta_0 Y)] - \operatorname{erf}(\beta_* Y)\bigr\|_2 \\
+    &\le \sqrt{1 - B_-}\bigl(E_{\mathrm{shift}} + E_{\mathrm{disc}} + E_{\mathrm{tail}}\bigr),
+  \end{align*}
+  where (setting $E_{\mathrm{disc}} = E_{\mathrm{tail}} = 0$ and $E_{\mathrm{shift}} = \frac{\log(\gamma_{\max}^2/\gamma_{\min}^2)}{2\sqrt{2}\,\pi}$ when $\alpha = 0$):
+  \begin{itemize}
+    \item \textbf{Frullani scale shift $E_{\mathrm{shift}}$:} With $\Omega_s := \frac{\pi}{4\alpha}$ and $A_0 \Omega_s^2 := \frac{\Omega_s^2}{4\gamma_{\max}^2}$,
+    \[
+      E_{\mathrm{shift}} := \min\!\left(\frac{\log(\gamma_{\max}^2/\gamma_{\min}^2)}{2\pi},\; \frac{\log(\gamma_{\max}^2/\gamma_{\min}^2)}{2\sqrt{2}\,\pi} + \Bigl(1 - \frac{1}{\sqrt{2}}\Bigr)\frac{e^{-A_0\Omega_s^2}}{\pi A_0 \Omega_s^2}\right).
+    \]
+    \item \textbf{Rademacher-to-Gaussian discretization $E_{\mathrm{disc}}$:} Set $u_1 := 11/10$, $W_1 := u_1/\alpha$, $\omega := 1 - r^2$, $c_{A,4}(r) := \frac{\omega(3r^2 - 1)}{6}$, and one-sided $u^6$ remainder constants $(K_A, K_B)$ valid uniformly over $r \in [r_-, r_+]$ and $u \in [0, u_1]$ (algebraic preconditions $1 - u_1^2/3 > 0$, $a_4 \ge a_6 u_1^2$, $a_2 u_1^2 < 1$ and closed-form \texttt{flint.arb} evaluation verified in \texttt{closed\_form\_u6\_consts\_arb}):
+    \begin{align*}
+      K_A &:= \sup_{r \in [r_-, r_+]} \max\!\left(0,\; \omega\Bigl(\frac{u_1^2}{315} - \frac{2}{45}\Bigr) + \frac{\omega^2}{3} - \frac{\omega^3}{3}\Bigl(1 - \frac{u_1^2}{3}\Bigr)^3\right), \\
+      K_B &:= \sup_{r \in [r_-, r_+]} \max\!\left(0,\; a_6 - a_2 a_4 + \frac{a_4^2 + 2 a_2 a_6}{2} u_1^2 + \frac{a_6^2}{2} u_1^6 + \frac{a_2^3}{3(1 - a_2 u_1^2)}\right),
+    \end{align*}
+    where $a_2 := \frac{\omega}{2}$, $a_4 := \frac{\omega(1+3r^2)}{24}$, $a_6 := \frac{\omega(1+10r^2+5r^4)}{720}$. Partitioning $[0, W_1]$ into panels $[w_a, w_b]$ ($64$ panels on $[0, \min(W_1, 15)]$ plus $32$ on $[\min(W_1, 15), W_1]$), writing $S_{4,w} := V_+ \alpha^2 w_b^3$, $x_4 := \frac{1}{2}|c_{A,4}|_{\max} S_{4,w} w_b$, $E_A := K_A V_+ \alpha^4 w_b^6$, and $\omega_{\min} := 1 - r_+^2$,
+    \begin{align*}
+      E_{\mathrm{disc}} &:= \frac{2}{\pi} \sum_{[w_a, w_b]} e^{-w_a^2/(4\beta_0^2)} (w_b - w_a)
+      \min\!\Biggl(\frac{2}{w_a},\;
+      e^{-\omega_{\min} V_- w_a^2 / 2}
+      \biggl[\Bigl(\frac{|c_{A,4}|_{\max} S_{4,w}}{2} e^{x_4}\Bigr)^2 \\
+      &\hspace{13em} + e^{2x_4 + E_A} K_A V_+ \alpha^4 w_b^4 + 2 e^{x_4} K_B V_+ \alpha^4 w_b^4\biggr]^{1/2}\Biggr)
+    \end{align*}
+    (dropping the $2/w_a$ cap on the initial panel $w_a = 0$).
+    \item \textbf{High-frequency tail $E_{\mathrm{tail}}$:} $E_{\mathrm{tail}} := \frac{8\beta_0^2}{\pi W_1^2} e^{-W_1^2/(4\beta_0^2)}$.
+  \end{itemize}
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+\emph{Part 1.} By Hubbard--Stratonovich, $\E[e^{-g Y^2}] = \E_Z\bigl[\prod_j \cos(\sqrt{2g}\,a_j Z)\bigr]$ for $Z \sim \mathcal{N}(0, 1)$. For the upper bound, on $|Z| \le \frac{\pi}{2\alpha\sqrt{2g}}$ every $|\sqrt{2g}\,a_j Z| \le \pi/2$, so $\prod_j \cos(\sqrt{2g}\,a_j Z) \le e^{-g v Z^2} \le e^{-g V_- Z^2}$; outside this event the product is at most $1$, giving $\E[e^{-g Y^2}] \le (1 + 2g V_-)^{-1/2} + \Prb(|Z| > \frac{\pi}{2\alpha\sqrt{2g}}) = (1 + 2g V_-)^{-1/2} + \operatorname{erfc}(\frac{\pi}{4\alpha\sqrt{g}})$. For the lower bound, $u \mapsto (-\log\cos u - u^2/2)/u^4 = \sum_{m \ge 2} \frac{2^{2m-1}(2^{2m}-1)|B_{2m}|}{m(2m)!} u^{2m-4}$ has strictly positive Maclaurin coefficients, hence is increasing on $(0, \pi/2)$ and bounded by $c_0$ on $[0, u_0]$. Thus on $|Z| \le \frac{u_0}{\alpha\sqrt{2g}}$,
+\[
+  \prod_j \cos(\sqrt{2g}\,a_j Z)
+  \ge \exp\!\Bigl(-g v Z^2 - c_0 (2g)^2 \Bigl(\sum_j a_j^4\Bigr) Z^4\Bigr)
+  \ge e^{-g v Z^2}\bigl(1 - c_0 (2g)^2 \alpha^2 v Z^4\bigr).
+\]
+Using $\E[Z^4 e^{-g v Z^2}] = \frac{3}{(1 + 2gv)^{5/2}}$ (whose multiplier $v/(1 + 2gv)^{5/2}$ is unimodal on $[0, \infty)$ with unique maximum at $v = \frac{1}{3g}$) and losing at most $2\Prb(|Z| > \frac{u_0}{\alpha\sqrt{2g}}) = 2\operatorname{erfc}(\frac{u_0}{2\alpha\sqrt{g}})$ on the tail (since $|\prod \cos| \le 1$ and $e^{-gvZ^2} \le 1$) gives the lower bound.
+
+\emph{Part 2.} Self-adjointness of $T_r$ and Cauchy--Schwarz give $|\E[a \operatorname{erf}(\beta_0 Y) - c \operatorname{erf}(\beta_* Y)]| = |\E[c(T_r[\operatorname{erf}(\beta_0 Y)] - \operatorname{erf}(\beta_* Y))]| \le \sqrt{1 - B_-}\,\|T_r[\operatorname{erf}(\beta_0 Y)] - \operatorname{erf}(\beta_* Y)\|_2$. Set $\beta_{r,v}^2 := \frac{\beta_0^2 r^2}{1 + 2\beta_0^2(1-r^2)v} \in [\gamma_{\min}^2, \gamma_{\max}^2]$ and split by triangle inequality at $\operatorname{erf}(\beta_{r,v} Y)$:
+\[
+  \|T_r[\operatorname{erf}(\beta_0 Y)] - \operatorname{erf}(\beta_* Y)\|_2
+  \le \|\operatorname{erf}(\beta_{r,v} Y) - \operatorname{erf}(\beta_* Y)\|_2
+  + \|T_r[\operatorname{erf}(\beta_0 Y)] - \operatorname{erf}(\beta_{r,v} Y)\|_2.
+\]
+\emph{(i) Shift term ($E_{\mathrm{shift}}$):} Using the exact Fourier representation $\operatorname{erf}(\gamma y) = \frac{2}{\pi}\int_0^\infty \frac{\sin(wy)}{w} e^{-w^2/(4\gamma^2)}\,dw$, Minkowski's inequality gives
+\[
+  \|\operatorname{erf}(\beta_{r,v} Y) - \operatorname{erf}(\beta_* Y)\|_2
+  \le \frac{2}{\pi}\int_0^\infty \frac{\|\sin(w Y)\|_2}{w}\bigl|e^{-w^2/(4\beta_{r,v}^2)} - e^{-w^2/(4\beta_*^2)}\bigr|\,dw.
+\]
+Using $\|\sin(wY)\|_2 \le 1$ and Frullani's integral $\int_0^\infty \frac{|e^{-p u} - e^{-q u}|}{u}\,du = |\log(q/p)|$ (with $u = w^2$ and $|\log(\beta_{r,v}^2/\beta_*^2)| \le \frac{1}{2}\log(\gamma_{\max}^2/\gamma_{\min}^2)$ by geometric-mean centering) yields the plain bound $\frac{\log(\gamma_{\max}^2/\gamma_{\min}^2)}{2\pi}$. On $w \in [0, \Omega_s]$ ($\Omega_s = \frac{\pi}{4\alpha}$), every $|2 w a_j| \le \pi/2$ so $\E[\cos(2wY)] = \prod_j \cos(2wa_j) \ge 0$, hence $\|\sin(wY)\|_2^2 = \frac{1 - \E[\cos(2wY)]}{2} \le \frac{1}{2}$, reducing the main body by $1/\sqrt{2}$, while the tail $w > \Omega_s$ loses at most $(1 - 1/\sqrt{2})\frac{2}{\pi}\int_{\Omega_s}^\infty \frac{e^{-w^2/(4\gamma_{\max}^2)}}{w}\,dw \le (1 - 1/\sqrt{2})\frac{e^{-A_0\Omega_s^2}}{\pi A_0\Omega_s^2}$.
+
+\emph{(ii) Discretization ($E_{\mathrm{disc}}$) and tail ($E_{\mathrm{tail}}$):} Applying $T_r$ inside the Fourier integral gives
+\[
+  T_r[\operatorname{erf}(\beta_0 Y)] - \operatorname{erf}(\beta_{r,v} Y)
+  = \frac{2}{\pi}\int_0^\infty \frac{e^{-w^2/(4\beta_0^2)}}{w}\Bigl(T_r[\sin(w Y)] - e^{-(1-r^2)v w^2/2}\sin(rwY)\Bigr)\,dw.
+\]
+For $w > W_1$, $\|T_r[\sin(wY)] - e^{-(1-r^2)vw^2/2}\sin(rwY)\|_2 \le 2$, and $\frac{4}{\pi}\int_{W_1}^\infty \frac{e^{-w^2/(4\beta_0^2)}}{w}\,dw \le \frac{8\beta_0^2}{\pi W_1^2} e^{-W_1^2/(4\beta_0^2)} = E_{\mathrm{tail}}$. On $w \in [0, W_1]$, every $u_j := w |a_j| \le u_1 = 11/10$. Set $D_w := T_r[e^{iwY}] - e^{-\omega v w^2/2} e^{irwY}$, so $T_r[\sin(wY)] - e^{-\omega v w^2/2}\sin(rwY) = \operatorname{Im}(D_w)$ satisfies $\|\operatorname{Im}(D_w)\|_2^2 \le \|D_w\|_2^2$. Since $T_r[e^{iwY}] = \prod_j (\cos(wa_j) + i r \sin(wa_j) z_j)$, expanding $|D_w|^2$ over independent Rademacher $z_j$ yields the exact product-of-factors formula
+\[
+  \|D_w\|_2^2 = \prod_j A(u_j) - 2 e^{-\omega v w^2/2}\prod_j B(u_j) + e^{-\omega v w^2},
+\]
+where $A(u) := 1 - \omega\sin^2 u$ and $B(u) := \cos u\cos(ru) + r\sin u\sin(ru)$. Expanding $\log A(u) = -\omega u^2 + c_{A,4} u^4 + R_A(u)$ and $\log B(u) = -\frac{\omega}{2} u^2 + \frac{c_{A,4}}{2} u^4 + R_B(u)$ exhibits exact 4th-order cancellation ($c_{A,4} = 2 c_{B,4} = \frac{\omega(3r^2 - 1)}{6}$), and the three algebraic preconditions verified in \texttt{closed\_form\_u6\_consts\_arb} ($1 - u_1^2/3 > 0$, $a_4 \ge a_6 u_1^2$, and $y_{\mathrm{hi}} := a_2 u_1^2 < 1$, alongside \texttt{flint.arb} evaluation of the closed-form expressions for $K_A, K_B$) imply the \emph{one-sided} uniform remainder bounds $R_A(u) \le K_A u^6$ and $R_B(u) \ge -K_B u^6$ on $[0, u_1]$:
+\begin{enumerate}
+  \item \emph{Upper bound $R_A(u) \le K_A u^6$:} Writing $s := \sin^2 u = \sum_{m \ge 1} (-1)^{m-1}\frac{2^{2m-1}}{(2m)!} u^{2m}$, $1 - u_1^2/3 > 0$ gives alternating ratios $\frac{4u^2}{(2m+1)(2m+2)} \le \frac{u_1^2}{3} < 1$, whence $u^2(1 - u_1^2/3) \le s \le u^2$, $s - u^2 + \frac{1}{3}u^4 \ge (\frac{2}{45} - \frac{u_1^2}{315})u^6$, $s^2 - u^4 = (s - u^2)(s + u^2) \ge -\frac{2}{3}u^6$, and $s^3 \ge (1 - u_1^2/3)^3 u^6$. Substituting into $\log(1 - \omega s) \le -\omega s - \frac{\omega^2 s^2}{2} - \frac{\omega^3 s^3}{3}$ gives $R_A(u) \le K_A u^6$.
+  \item \emph{Lower bound $R_B(u) \ge -K_B u^6$:} Writing $y := 1 - B(u) = 1 - \frac{1+r}{2}\cos((1-r)u) - \frac{1-r}{2}\cos((1+r)u) = \sum_{m \ge 1}(-1)^{m-1} a_{2m} u^{2m}$ with $a_{2m} = \frac{\omega}{2(2m)!}[(1-r)^{2m-1} + (1+r)^{2m-1}] > 0$, the ratio $\frac{a_{2m+2}u_1^2}{a_{2m}} \le \frac{4u_1^2}{(2m+1)(2m+2)} \le \frac{u_1^2}{3} < 1$ (and $a_4 \ge a_6 u_1^2$) gives $0 \le y \le a_2 u^2 - a_4 u^4 + a_6 u^6 \le a_2 u^2 \le y_{\mathrm{hi}} < 1$. Substituting into $-\log(1 - y) \le y + \frac{1}{2}y^2 + \frac{y^3}{3(1 - y_{\mathrm{hi}})}$ (and dropping $-2 a_4 a_6 u^{10} \le 0$ in $y^2$) gives $-R_B(u) \le K_B u^6$.
+  \item \emph{Three-term panel radicand:} Setting $\Sigma_4 := \sum_j u_j^4 \le V_+ \alpha^2 w^4$, $\Sigma_6 := \sum_j u_j^6 \le V_+ \alpha^4 w^6$, $X := \frac{c_{A,4}}{2}\Sigma_4$ ($|X| \le x_4$), $\mathcal{R}_A := \sum_j R_A(u_j) \le K_A \Sigma_6 \le E_A$, and $\mathcal{R}_B := \sum_j R_B(u_j) \ge -K_B \Sigma_6$, we have
+  \[
+    e^{\omega v w^2}\|D_w\|_2^2 = e^{2X + \mathcal{R}_A} - 2 e^{X + \mathcal{R}_B} + 1
+    = (e^X - 1)^2 + e^{2X}(e^{\mathcal{R}_A} - 1) + 2 e^X(1 - e^{\mathcal{R}_B}).
+  \]
+  Applying $|e^X - 1| \le |X| e^{|X|}$, $e^{\mathcal{R}_A} - 1 \le e^{K_A \Sigma_6} - 1 \le (K_A \Sigma_6) e^{E_A}$ (since $0 \le K_A \Sigma_6 \le E_A$), and convexity $1 - e^{\mathcal{R}_B} \le -\mathcal{R}_B \le K_B \Sigma_6$ (valid for all $\mathcal{R}_B \in \R$, with no exponential factor on $K_B$), and then dividing $\Sigma_4 \le V_+ \alpha^2 w^4$ and $\Sigma_6 \le V_+ \alpha^4 w^6$ by $w^2$ (using $w \le w_b$) yields the panelwise integrand bound in $E_{\mathrm{disc}}$ (capped trivially by $2/w_a$ for $w_a > 0$), completing the proof.
+\end{enumerate}
+\end{proof}
+
+Inside \texttt{exact\_q9.verify}, smooth \texttt{exp\_y} and \texttt{erf\_lin} terms are certified with \emph{zero relaxation}: on $[0, K]$, each segment $[y_a, y_b]$ is adaptively bisected until the exact degree-3 Taylor polynomial around $y_m = (y_a + y_b)/2$ plus its rigorous \texttt{flint.arb} 4th-derivative + coefficient-rounding remainder $\delta_q$ (\texttt{taylor3\_lower\_on\_seg\_arb}) is certified nonnegative by \texttt{positive\_q9} (using an exact 2D $y$-Bernstein projection fast path on narrow segments $y_b - y_a \le 1/2$). On the unbounded tail $Y \ge K$, because $\operatorname{erf}(\beta_0 Y) = 1 - \operatorname{erfc}(\beta_0 Y) \to 1$ as $Y \to \infty$, the exact asymptotic limit term $+\bigl(\sum (w_+ - w_-)\bigr)(a - c)$ is added to the $j = 0$ polynomial at $Y = K$ and the exact tail error $\sum w_{\mathrm{neg}} e^{-g K^2} + \sum (w_+ + w_-)(\operatorname{erfc}(\beta_0 K) + \1_{c \ne 0}\operatorname{erfc}(\beta_* K))$ is subtracted from it; this $j = 0$ floor is then certified nonnegative by \texttt{positive\_q9} alongside all higher derivatives $j = 1, \dots, \deg_y$.
+
+\section{Closed-Form Elliptic-Cone 2-Point Subsolution \texorpdfstring{$\tilde\Phi_r$}{Phi\_r} and the 50-Anchor Ladder}\label{sec:ell}
+
+To tighten the core correlation band $r \in [0.34, 0.82]$ beyond polynomial and hypercontractivity bounds without any multi-knot splines, we introduce a single closed-form 2-point subsolution family (\texttt{certify\_phi\_ell\_global.py}).
+
+\subsection{Definition and Tensorization Principle}
+For rational parameters $0 < r < r_0 < r_1 < r_{\mathrm{SB}} < 1$ (where $r_{\mathrm{SB}} \ge \sin(\frac{\pi r}{2})$ is obtained by exact 20-bit outward dyadic rounding of $\sin(\pi r / 2)$ in \texttt{flint.arb}, recorded explicitly in Table~\ref{tab:ladder}), $0 < c < 1$, and $a_u, a_v, d, \varepsilon > 0$, define on $(0, 1)^2$ with $x = \Phi^{-1}(a)$ and $y = \Phi^{-1}(b)$:
+\begin{align}
+  \rho(x, y) &:= r_0 + (r_1 - r_0) \exp\!\left(-\bigl(\sqrt{a_u (x + y)^2 + a_v (x - y)^2 + d^2} - d\bigr)\right), \label{eq:ell_rho} \\
+  F(a, b) &:= \Lambda_{-\rho(\Phi^{-1}(a), \Phi^{-1}(b))}^{\mathrm{Gauss}}(a, b)
+    = \Prb\!\left(G_1 \le x,\; G_2 \le y\right), \quad (G_1, G_2) \sim \mathcal{N}\!\left(0, \begin{pmatrix}1 & -\rho(x,y) \\ -\rho(x,y) & 1\end{pmatrix}\right), \label{eq:ell_F} \\
+  \widehat\Phi(a, b) &:= c\,F(a, b) + (1 - c)\max(0, a + b - 1), \label{eq:ell_phihat} \\
+  \tilde\Phi_r(a, b) &:= \max\!\Bigl(\widehat\Phi(a, b) - \varepsilon,\; \Lambda_{-r_{\mathrm{SB}}}^{\mathrm{Gauss}}(a, b)\Bigr), \label{eq:ell_phitilde}
+\end{align}
+extended continuously to the closed unit square $[0, 1]^2$ by setting $F(0, b) = F(a, 0) = 0$, $F(a, 1) = a$, $F(1, b) = b$ (since $\rho(x, y) \in [r_0, r_1] \subset (0, 1)$ stays strictly bounded away from $1$, $\Lambda_{-r_1}^{\mathrm{Gauss}} \le F \le \Lambda_{-r_0}^{\mathrm{Gauss}}$ everywhere on $(0, 1)^2$, forcing continuous boundary limits matching $\max(0, a+b-1)$ on $\partial([0, 1]^2)$).
+
+\begin{proposition}[2-Point Tensorization to Box-Uniform, Separable, and 4-Hinge $f$-Channel Lorenz Bounds]\label{prop:lorenz}
+Suppose $\tilde\Phi_r : [0, 1]^2 \to [0, 1]$ satisfies:
+\begin{enumerate}
+  \item \textbf{Boundary:} $\tilde\Phi_r(0, b) = \tilde\Phi_r(a, 0) = 0$, $\tilde\Phi_r(a, 1) = a$, $\tilde\Phi_r(1, b) = b$, and $\tilde\Phi_r(a, b) = \max(0, a + b - 1) = ab$ on $\{0, 1\}^2$;
+  \item \textbf{Global 2-point inequality:} For all $(a, b) \in [0, 1]^2$ and $(h, k)$ with $a \pm h, b \pm k \in [0, 1]$,
+  \begin{align*}
+    \Delta_r \tilde\Phi_r(a, b; h, k) := {}
+    &\frac{1+r}{4}\bigl(\tilde\Phi_r(a+h, b+k) + \tilde\Phi_r(a-h, b-k)\bigr) \\
+    &+ \frac{1-r}{4}\bigl(\tilde\Phi_r(a+h, b-k) + \tilde\Phi_r(a-h, b+k)\bigr)
+    - \tilde\Phi_r(a, b) \ge 0.
+  \end{align*}
+\end{enumerate}
+Then for every finite $m$, every Boolean function $h : \{-1, 1\}^m \to \{0, 1\}$ with mean $\mu = \E h$, every $r' \in [0, r]$, and every threshold $\tau \in (0, 1)$:
+\begin{enumerate}
+  \item[(a)] \textbf{1-function Lorenz tail bound:}
+  \[
+    \E\!\left[(T_{r'} h - \tau)_+\right] \le U_{\tilde\Phi_r}(\tau; \mu) := \sup_{\alpha \in [0, 1]} \Bigl((1 - \tau)\alpha - \tilde\Phi_r(1 - \mu, \alpha)\Bigr),
+  \]
+  and $\mu \mapsto U_{\tilde\Phi_r}(\tau; \mu)$ is nondecreasing on $[0, 1]$, so $\sup_{\mu \in [\mu_-, \mu_+]} U_{\tilde\Phi_r}(\tau; \mu) = U_{\tilde\Phi_r}(\tau; \mu_+)$.
+  \item[(b)] \textbf{Separable 1-step bound for balanced $g = c + x_1 d$:} Writing $g_+ := \frac{1+g}{2}$, for any $r' \in [0, r]$ and $\E d = \beta$,
+  \begin{align*}
+    \E\!\left[(T_{r'} g_+ - \tau)_+\right] &\le U_{b,1}(\tau; \beta) \\
+    &:= \sup_{\alpha_+, \alpha_- \in [0, 1]} \Biggl((1 - \tau)\frac{\alpha_+ + \alpha_-}{2}
+    - \frac{1+r}{4}\bigl(\tilde\Phi_r(1-\mu_+, \alpha_+) + \tilde\Phi_r(1-\mu_-, \alpha_-)\bigr) \\
+    &\hspace{9.5em} - \frac{1-r}{4}\bigl(\tilde\Phi_r(1-\mu_+, \alpha_-) + \tilde\Phi_r(1-\mu_-, \alpha_+)\bigr)\Biggr),
+  \end{align*}
+  where $\mu_\pm := \frac{1 \pm \beta}{2}$ (hence $1 - \mu_\pm = \frac{1 \mp \beta}{2}$).
+  \item[(c)] \textbf{4-hinge $f$-channel cut (active on reflected section laws):} For every $r' \in [0, r_{\mathrm{box}}]$ with box upper anchor $r_{\mathrm{box}} \le r$, setting $f_1 := \frac{1 + a + r_{\mathrm{box}} b}{2}$ and $f_2 := \frac{1 + a - r_{\mathrm{box}} b}{2}$ (where $a = T_{r'} c, b = T_{r'} d$),
+  \[
+    \E\!\left[\frac{(f_1 - \tau)_+ + (1 - f_1 - \tau)_+ + (f_2 - \tau)_+ + (1 - f_2 - \tau)_+}{4}\right]
+    \le \min\!\bigl(U_{\tilde\Phi_r}(\tau; 1/2),\; U_{b,1}(\tau; \beta)\bigr).
+  \]
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+By standard induction on the cube dimension $m$, Condition~2 implies $\E[\tilde\Phi_r(1 - h(X), \psi(Y))] \ge \tilde\Phi_r(1 - \E h, \E \psi)$ for any $r$-correlated pair $(X, Y)$ and any $[0, 1]$-valued functions $h, \psi$, while Condition~1 gives $\tilde\Phi_r(u, v) = uv$ on $\{0, 1\}^2$ (note that~\eqref{eq:ell_phitilde} satisfies Condition~1 directly, since $\widehat\Phi(u, v) - \varepsilon = uv - \varepsilon < uv = \Lambda_{-r_{\mathrm{SB}}}(u, v)$ on $\{0, 1\}^2$).
+
+\emph{Part (a).} For any $r' \in [0, r]$, write $T_{r'} = T_{r'/r} T_r$ on the full cube; convexity of $x \mapsto (x - \tau)_+$ and Jensen's inequality (full-cube Markov contraction) give $\E[(T_{r'} h - \tau)_+] \le \E[(T_r h - \tau)_+]$, reducing to $r' = r$. Taking $\psi = \1_{\{T_r h > \tau\}}$ with $\alpha = \E \psi$ gives $\E[(T_r h - \tau)_+] = (1 - \tau)\alpha - \E[(1 - h(X)) \psi(Y)] \le (1 - \tau)\alpha - \tilde\Phi_r(1 - \mu, \alpha) \le U_{\tilde\Phi_r}(\tau; \mu)$. To see that $a \mapsto \tilde\Phi_r(a, \alpha)$ is nondecreasing directly from Conditions~1--2 (with no forward reference to Section~3.2), setting $k = 0$ in Condition~2 shows that $a \mapsto \tilde\Phi_r(a, \alpha)$ is bounded and midpoint-convex on $[0, 1]$, hence convex on $(0, 1)$; iterating $\tilde\Phi_r(2^{-m}a, \alpha) \le 2^{-m}\tilde\Phi_r(a, \alpha)$ (using $\tilde\Phi_r(0, \alpha) = 0$) gives $\lim_{a\to 0^+}\tilde\Phi_r(a, \alpha) = 0$, and letting $a \to 1^-$ in $\tilde\Phi_r(\frac{a+1}{2}, \alpha) \le \frac{1}{2}(\tilde\Phi_r(a, \alpha) + \tilde\Phi_r(1, \alpha))$ forces $\lim_{a\to 1^-}\tilde\Phi_r(a, \alpha) \le \tilde\Phi_r(1, \alpha) = \alpha$, so together with $\tilde\Phi_r \ge 0$ and $\tilde\Phi_r(1, \alpha) = \alpha$, $a \mapsto \tilde\Phi_r(a, \alpha)$ is convex and nondecreasing on $[0, 1]$. Thus $1 - \mu$ decreases with $\mu$ and hence $U_{\tilde\Phi_r}(\tau; \mu)$ is nondecreasing in $\mu$.
+
+\emph{Part (b).} Again by full-cube Markov contraction $T_{r'} = T_{r'/r} T_r$ applied to the convex function $x \mapsto (x - \tau)_+$, it suffices to treat $r' = r$. Write $X = (x_1, Z)$ and $Y = (y_1, W)$ where $(x_1, y_1)$ is $r$-correlated and independent of the $r$-correlated pair $(Z, W) \in (\{-1, 1\}^{n-1})^2$. Let $\psi(y_1, W) := \1_{\{T_r g_+(y_1, W) > \tau\}}$ and set $\alpha_\pm := \E_W[\psi(\pm 1, W)]$. Conditioning on $(x_1, y_1) \in \{-1, +1\}^2$ and applying the $(n-1)$-dimensional tensorized inequality to the fibers $g_+(\pm 1, \cdot)$ (means $\mu_\pm = \frac{1 \pm \beta}{2}$) and $\psi(\pm 1, \cdot)$ gives
+\begin{align*}
+  \E[(1 - g_+(X))\psi(Y)]
+  &\ge \frac{1+r}{4}\bigl(\tilde\Phi_r(1-\mu_+, \alpha_+) + \tilde\Phi_r(1-\mu_-, \alpha_-)\bigr) \\
+  &\quad + \frac{1-r}{4}\bigl(\tilde\Phi_r(1-\mu_+, \alpha_-) + \tilde\Phi_r(1-\mu_-, \alpha_+)\bigr),
+\end{align*}
+while $\E[(T_r g_+ - \tau)_+] = (1 - \tau)\frac{\alpha_+ + \alpha_-}{2} - \E[(1 - g_+(X))\psi(Y)]$, proving Part~(b).
+
+\emph{Part (c) (3-step $f$-channel proof).} Step~1 (partial-noise Jensen): for $r' \in [0, r_{\mathrm{box}}]$, $f_{1,2} = T_{r'/r_{\mathrm{box}}}^{\mathrm{rest}}(T_{r_{\mathrm{box}}} g_+(\pm 1, \cdot))$ and $1 - f_{1,2} = T_{r'/r_{\mathrm{box}}}^{\mathrm{rest}}(T_{r_{\mathrm{box}}} g_-(\pm 1, \cdot))$ where $g_- := \frac{1-g}{2}$, so Jensen's inequality gives
+\[
+  \E\!\left[\frac{(f_1-\tau)_+ + (f_2-\tau)_+}{2}\right] \le \E[(T_{r_{\mathrm{box}}} g_+ - \tau)_+], \qquad
+  \E\!\left[\frac{(1-f_1-\tau)_+ + (1-f_2-\tau)_+}{2}\right] \le \E[(T_{r_{\mathrm{box}}} g_- - \tau)_+].
+\]
+Step~2 (cube reflection): define $\tilde g(x_1, z) := -g(-x_1, z) = -c(z) + x_1 d(z)$, which is still balanced Boolean with the \emph{exact same} first-coordinate bias $\E d = \beta$, and satisfies $\tilde g_+ = \frac{1+\tilde g}{2} = g_-(-x_1, z)$ so $\E[(T_{r_{\mathrm{box}}} g_- - \tau)_+] = \E[(T_{r_{\mathrm{box}}} \tilde g_+ - \tau)_+]$. Step~3 (full-cube Markov contraction): since $r_{\mathrm{box}} \le r$, applying Parts~(a) and (b) at $r' = r_{\mathrm{box}}$ to both $g_+$ and $\tilde g_+$ (each having mean $1/2$ and first-coordinate bias $\beta$) yields $\le \min(U_{\tilde\Phi_r}(\tau; 1/2), U_{b,1}(\tau; \beta))$ for each half and hence for their average.
+\end{proof}
+
+\subsection{Zero-Float Global Certification of All \NumAnchors{} Anchors and Sound Box-Uniform Lorenz Solvers}
+For each anchor in Table~\ref{tab:ladder}, \texttt{certify\_phi\_ell\_global.py} verifies Condition~2 globally on $[0, 1]^4$ in zero-float \texttt{flint.arb} arithmetic (exact algebraic formulas for $\tilde A, \tilde B, \tilde C$, the global-Hessian analytic tail proof, the Sheppard--Borell sufficiency proof, and the sound 2nd-order $U_{b,1}$ solver proof are given in Appendix~\ref{app:ell}):
+\begin{enumerate}
+  \item \textbf{Global 2D Hessian positivity on $\R^2$:} Analytic tail proof for $R \ge R_0$ plus zero-float \texttt{flint.arb} quadtree subdivision proving $\tilde A > 0$, $\tilde B > 0$, $\tilde C > 0$, and $\tilde A \tilde B - r^2 \tilde C^2 > 0$ everywhere on $\R^2$. This establishes \emph{coordinatewise strict convexity} ($F_{aa} > 0$, $F_{bb} > 0$), strict monotonicity ($F_a, F_b \in (0, 1)$), strict supermodularity ($F_{ab} > 0$), and the 2D infinitesimal subsolution condition $F_{aa} F_{bb} - r^2 F_{ab}^2 > 0$ (note that $F$ is \emph{not} jointly convex in 2D where $\tilde A \tilde B < \tilde C^2$).
+  \item \textbf{Symmetry and boundary strip:} Three exact symmetries---coordinate exchange $\tilde\Phi_r(b, a) = \tilde\Phi_r(a, b)$, complement symmetry $\tilde\Phi_r(1-a, 1-b) = \tilde\Phi_r(a, b) + 1 - a - b$, and step negation $(h, k) \mapsto (-h, -k)$---reduce $[0, 1]^4$ to $\Omega = \{0 \le a \le 1/2,\; a \le b \le 1 - a,\; 0 \le h \le a,\; 0 \le l \le \min(b, 1-b)\}$ with $\operatorname{sgn}(k) \in \{-1, +1\}$. On the boundary strip $a \le a_{\mathrm{cut}} \le \varepsilon / c$, the center satisfies $\widehat\Phi(a, b) - \varepsilon \le c a + (1-c)\max(0, a+b-1) - \varepsilon \le \Lambda_{-r_{\mathrm{SB}}}(a, b)$ so $\tilde\Phi_r(a, b) = \Lambda_{-r_{\mathrm{SB}}}(a, b)$, while all four corners satisfy $\tilde\Phi_r \ge \Lambda_{-r_{\mathrm{SB}}}$ by~\eqref{eq:ell_phitilde}; hence $\Delta_r \tilde\Phi_r \ge \Delta_r \Lambda_{-r_{\mathrm{SB}}} \ge 0$ by Sheppard--Borell~\cite{Borell85}.
+  \item \textbf{Offline 4D zero-float \texttt{arb} certification and Tier-1 vs.\ Tier-2 verification:} On $\Omega \cap \{a \ge a_{\mathrm{cut}}\}$ for both signs of $k$, an exact 2D active-set quadtree isolates the active region and an adaptive 4D \texttt{flint.arb} certifier proves $\Delta_r \tilde\Phi_r \ge 0$ via factored-center-exponential $2\times 2$ ray-cone Hessians (with defensive nonnegativity clamp $\max(0, \tilde C_{c,\mathrm{lo}})$ before squaring), $4\times 4$ Cholesky Taylor-2 lower bounds, and Baumann-vertex MVT / Sheppard--Borell corner substitutions (\TotalAnchorBoxes{} total 4D \texttt{arb} boxes across all \NumAnchors{} anchors in \texttt{anchors/phi\_ell\_cert\_rXXXX.json} and \texttt{rXXXXX.json}, \texttt{left = 0} on every slab). In Tier-1 / standard \texttt{certify\_q9.py} runs, \texttt{verify\_ell\_cert\_json} validates all JSON metadata and slab binding fields (\texttt{done}, \texttt{total\_left}, \texttt{total\_proc}, \texttt{params.r == spec.r}, \texttt{0 < params.a\_cut <= a\_cut}, exact \texttt{params.r\_sb\_hi == r\_sb\_hi\_q} $< 1$, binding of \texttt{params.dict\_margin} and \texttt{params.global\_hess}---exact equality on \texttt{nodes, R0, U0, V0} and $10^{-12}$ relative-tolerance agreement on \texttt{dict\_margin} and \texttt{min\_det\_lo}---to freshly recomputed \texttt{flint.arb} outputs, and per-slab summaries), recomputes cutoffs and the dictator corner, and independently re-proves the global 2D factored Hessian on $\R^2$ in \texttt{flint.arb} ($\approx 8\,\mathrm{s}$); full offline 4D $[0, 1]^4$ replay from scratch is provided in Tier-2 via \texttt{certify\_q9.py --recertify-anchors [--anchor-shard i/N] [--max-wall-slab 0]} (unbounded per-slab wall time by default, with configurable \texttt{--max-bisect-depth}, stamping the SHA-256 of \texttt{certify\_phi\_ell\_global.py} into newly certified receipts).
+  \item \textbf{Sound box-uniform $U_{\tilde\Phi_r}$ and $U_{b,1}$ solvers (zero 2D joint-convexity assumption):} For 1-function channels ($b, 1-b, u, v$), \texttt{certify\_U\_ell\_box\_arb} exploits $\mu$-monotonicity and 1D $\alpha$-convexity of $\tilde\Phi_r(1 - \mu_+, \alpha)$ with strictly outward fail-closed \texttt{arb} remainder checks (\texttt{arb(0) if bool(arb(rem.upper()) <= 0) else rem * w}). For the $f$-channel, \texttt{certify\_U\_b1\_ell\_arb} upper-bounds $\sup_{\beta \in [B_-, B_+]} U_{b,1}(\tau; \beta)$ strictly from proved \emph{separate convexity} ($\tilde A, \tilde B > 0$) and \emph{supermodularity} ($\tilde C > 0$) via exact lower-left and upper-right corner supporting planes and their exact point-\texttt{arb} convex combinations (Appendix~\ref{app:ell}), achieving 2nd-order $O(\Delta\beta^2 + \Delta\beta\Delta\alpha + \Delta\alpha^2)$ convergence with zero 2D joint-convexity assumption.
+\end{enumerate}
+
+{\footnotesize\setlength{\tabcolsep}{3.0pt}
+\begin{longtable}{rcrrrrrrrrrr}
+\caption{All \NumAnchors{} offline-certified \texttt{ell\_exp} anchors covering $r \in [93/200, 41/50]$ (\NumLadderAnchors{} ladder \texttt{L} in \texttt{rXXXX.json} + \NumMidpointAnchors{} midpoint \texttt{M} in \texttt{rXXXXX.json}; exact 20-bit outward-rounded $r_{\mathrm{SB}} \ge \sin(\pi r/2)$; total \TotalAnchorBoxes{} 4D \texttt{flint.arb} boxes, \texttt{left = 0} on every slab).}\label{tab:ladder}\\
+\toprule
+\# & Type & $r$ & $c$ & $r_0$ & $r_1$ & $r_{\mathrm{SB}}$ & $a_u$ & $a_v$ & $d$ & $\varepsilon$ & 4D Boxes \\
+\midrule
+\endfirsthead
+\toprule
+\# & Type & $r$ & $c$ & $r_0$ & $r_1$ & $r_{\mathrm{SB}}$ & $a_u$ & $a_v$ & $d$ & $\varepsilon$ & 4D Boxes \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+ 1 & L & $93/200$ & $9/10$ & $99/200$ & $5963/10000$ & $87449/131072$ & $8/5$ & $9/20$ & $2/25$ & $1/10000$ & 2,618,671 \\
+ 2 & L & $99/200$ & $89/100$ & $13/25$ & $3149/5000$ & $367805/524288$ & $8/5$ & $9/20$ & $2/25$ & $1/10000$ & 3,777,042 \\
+ 3 & L & $257/500$ & $89/100$ & $67/125$ & $1311/2000$ & $757581/1048576$ & $9/5$ & $9/20$ & $2/25$ & $1/12500$ & 6,120,752 \\
+ 4 & L & $53/100$ & $22/25$ & $549/1000$ & $837/1250$ & $96945/131072$ & $9/5$ & $9/20$ & $2/25$ & $1/15000$ & 8,407,766 \\
+ 5 & L & $271/500$ & $22/25$ & $281/500$ & $3427/5000$ & $197181/262144$ & $2$ & $9/20$ & $1/10$ & $1/20000$ & 9,182,462 \\
+ 6 & L & $137/250$ & $87/100$ & $71/125$ & $429/625$ & $795201/1048576$ & $2$ & $9/20$ & $1/10$ & $1/20000$ & 8,568,927 \\
+ 7 & L & $139/250$ & $87/100$ & $72/125$ & $6969/10000$ & $803727/1048576$ & $2$ & $9/20$ & $1/10$ & $1/20000$ & 9,002,151 \\
+ 8 & L & $141/250$ & $87/100$ & $73/125$ & $442/625$ & $406063/524288$ & $2$ & $9/20$ & $1/10$ & $1/20000$ & 9,468,238 \\
+ 9 & L & $143/250$ & $87/100$ & $74/125$ & $7173/10000$ & $820397/1048576$ & $2$ & $9/20$ & $1/10$ & $1/20000$ & 9,931,219 \\
+10 & M & $72/125$ & $43/50$ & $149/250$ & $3581/5000$ & $206121/262144$ & $2$ & $9/20$ & $1/10$ & $1/20000$ & 9,261,609 \\
+11 & L & $29/50$ & $43/50$ & $3/5$ & $1803/2500$ & $414269/524288$ & $2$ & $9/20$ & $1/10$ & $1/20000$ & 9,480,619 \\
+12 & M & $73/125$ & $43/50$ & $151/250$ & $7263/10000$ & $52035/65536$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 11,161,288 \\
+13 & L & $147/250$ & $43/50$ & $76/125$ & $7313/10000$ & $836549/1048576$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 11,425,650 \\
+14 & M & $74/125$ & $43/50$ & $153/250$ & $7363/10000$ & $105063/131072$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 11,691,510 \\
+15 & L & $149/250$ & $43/50$ & $77/125$ & $1853/2500$ & $844427/1048576$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 12,070,553 \\
+16 & M & $3/5$ & $17/20$ & $619/1000$ & $7405/10000$ & $212079/262144$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 12,551,946 \\
+17 & L & $151/250$ & $17/20$ & $623/1000$ & $7453/10000$ & $213043/262144$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 12,831,868 \\
+18 & M & $76/125$ & $17/20$ & $627/1000$ & $7501/10000$ & $427997/524288$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 13,112,553 \\
+19 & L & $153/250$ & $17/20$ & $631/1000$ & $151/200$ & $859783/1048576$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 13,439,725 \\
+20 & M & $77/125$ & $17/20$ & $159/250$ & $3799/5000$ & $863537/1048576$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 12,184,789 \\
+21 & L & $31/50$ & $17/20$ & $16/25$ & $3823/5000$ & $867257/1048576$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 12,446,421 \\
+22 & M & $1249/2000$ & $17/20$ & $323/500$ & $77/100$ & $435701/524288$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 10,840,676 \\
+23 & L & $629/1000$ & $17/20$ & $13/20$ & $7753/10000$ & $875503/1048576$ & $9/4$ & $9/20$ & $1/10$ & $1/20000$ & 11,692,644 \\
+24 & M & $633/1000$ & $17/20$ & $131/200$ & $39/50$ & $879111/1048576$ & $9/4$ & $17/40$ & $1/10$ & $1/20000$ & 10,981,357 \\
+25 & L & $637/1000$ & $17/20$ & $659/1000$ & $1569/2000$ & $882685/1048576$ & $9/4$ & $2/5$ & $1/10$ & $1/20000$ & 11,376,406 \\
+26 & M & $641/1000$ & $17/20$ & $83/125$ & $789/1000$ & $55389/65536$ & $9/4$ & $2/5$ & $1/10$ & $1/20000$ & 10,542,720 \\
+27 & L & $129/200$ & $17/20$ & $669/1000$ & $496/625$ & $6951/8192$ & $9/4$ & $2/5$ & $1/10$ & $1/20000$ & 9,777,909 \\
+28 & M & $649/1000$ & $169/200$ & $673/1000$ & $3979/5000$ & $893197/1048576$ & $9/4$ & $2/5$ & $1/10$ & $1/20000$ & 9,663,248 \\
+29 & L & $653/1000$ & $21/25$ & $169/250$ & $7979/10000$ & $448315/524288$ & $9/4$ & $2/5$ & $1/10$ & $1/20000$ & 10,414,993 \\
+30 & M & $657/1000$ & $21/25$ & $1361/2000$ & $1003/1250$ & $900029/1048576$ & $19/8$ & $3/8$ & $1/10$ & $1/15000$ & 10,824,845 \\
+31 & L & $661/1000$ & $21/25$ & $137/200$ & $8069/10000$ & $903391/1048576$ & $5/2$ & $7/20$ & $1/10$ & $1/15000$ & 11,530,023 \\
+32 & M & $133/200$ & $167/200$ & $69/100$ & $8091/10000$ & $453359/524288$ & $5/2$ & $13/40$ & $1/10$ & $1/15000$ & 10,739,283 \\
+33 & L & $669/1000$ & $83/100$ & $347/500$ & $8113/10000$ & $910009/1048576$ & $5/2$ & $3/10$ & $1/10$ & $1/15000$ & 10,933,411 \\
+34 & M & $269/400$ & $167/200$ & $1397/2000$ & $2043/2500$ & $228215/262144$ & $5/2$ & $13/40$ & $1/10$ & $1/12500$ & 10,060,511 \\
+35 & L & $169/250$ & $21/25$ & $703/1000$ & $8231/10000$ & $915683/1048576$ & $5/2$ & $7/20$ & $1/10$ & $1/12500$ & 9,722,005 \\
+36 & M & $1363/2000$ & $167/200$ & $709/1000$ & $8269/10000$ & $460031/524288$ & $5/2$ & $7/20$ & $1/10$ & $1/12500$ & 9,053,391 \\
+37 & L & $687/1000$ & $83/100$ & $357/500$ & $8307/10000$ & $924373/1048576$ & $5/2$ & $7/20$ & $1/10$ & $1/12500$ & 9,340,374 \\
+38 & M & $277/400$ & $33/40$ & $18/25$ & $1669/2000$ & $116077/131072$ & $5/2$ & $13/40$ & $1/10$ & $1/10000$ & 9,114,712 \\
+39 & L & $349/500$ & $41/50$ & $363/500$ & $524/625$ & $233197/262144$ & $5/2$ & $3/10$ & $1/10$ & $1/10000$ & 9,019,574 \\
+40 & M & $88/125$ & $163/200$ & $733/1000$ & $8427/10000$ & $937261/1048576$ & $5/2$ & $11/40$ & $1/10$ & $1/10000$ & 8,742,097 \\
+41 & L & $71/100$ & $81/100$ & $37/50$ & $8471/10000$ & $941651/1048576$ & $5/2$ & $1/4$ & $1/10$ & $1/10000$ & 8,495,914 \\
+42 & M & $1433/2000$ & $161/200$ & $747/1000$ & $213/250$ & $118289/131072$ & $5/2$ & $9/40$ & $1/10$ & $1/8000$ & 8,488,921 \\
+43 & L & $723/1000$ & $4/5$ & $377/500$ & $1071/1250$ & $475437/524288$ & $5/2$ & $1/5$ & $1/10$ & $1/8000$ & 8,679,121 \\
+44 & M & $1461/2000$ & $159/200$ & $762/1000$ & $8626/10000$ & $956015/1048576$ & $5/2$ & $1/5$ & $1/10$ & $1/8000$ & 8,515,928 \\
+45 & L & $369/500$ & $79/100$ & $77/100$ & $2171/2500$ & $961023/1048576$ & $5/2$ & $1/5$ & $1/10$ & $1/8000$ & 8,325,679 \\
+46 & M & $747/1000$ & $39/50$ & $781/1000$ & $8741/10000$ & $966857/1048576$ & $5/2$ & $1/5$ & $1/10$ & $1/6000$ & 7,214,758 \\
+47 & L & $189/250$ & $77/100$ & $791/1000$ & $8797/10000$ & $972497/1048576$ & $5/2$ & $1/5$ & $1/10$ & $1/5000$ & 6,760,117 \\
+48 & L & $389/500$ & $3/4$ & $102/125$ & $2237/2500$ & $985465/1048576$ & $5/2$ & $1/5$ & $1/10$ & $1/5000$ & 5,996,624 \\
+49 & L & $4/5$ & $73/100$ & $21/25$ & $4549/5000$ & $124657/131072$ & $5/2$ & $1/5$ & $1/10$ & $1/4000$ & 5,593,512 \\
+50 & L & $41/50$ & $69/100$ & $43/50$ & $37/40$ & $1006941/1048576$ & $5/2$ & $1/5$ & $1/10$ & $1/2500$ & 5,609,170 \\
+\end{longtable}
+}
+
+\section{Global 3D Partition and Standalone Zero-Float Verification}\label{sec:verify}
+
+The full domain $\mathcal{D} = [3/20, 15/16] \times [0, 15/16] \times [0, 29/32]$ is partitioned into \NumSlabs{} exact contiguous rational $R$-slabs (\texttt{q9\_cover.json.gz}, $581.77\,\mathrm{MB}$ raw):
+\begin{itemize}
+  \item \textbf{Low-$r$ Lorenz-free slabs (2):} $[3/20, 1/4]$ and $[1/4, 34/100]$ (zero Lorenz cuts);
+  \item \textbf{Core anchored slabs (32):} $[34/100, 2/5]$ (Anchor~\#1) and the \NumLadderAnchors{} exact ladder intervals spanning $[2/5, 41/50]$ (with \NumMidpointAnchors{} midpoint anchors automatically selected for bottom-half boxes);
+  \item \textbf{High-$r$ Lorenz-free slabs (3):} $[41/50, 17/20]$, $[17/20, 9/10]$, and $[9/10, 15/16]$ (zero Lorenz cuts).
+\end{itemize}
+Each slab is subdivided adaptively along $R, B, V$ until every leaf is either an exact analytic exclusion (\texttt{fourier\_w1d}: $6{,}158$; \texttt{w1\_range}: $5{,}609$; \texttt{refined}: $4{,}075$; \texttt{stein97}: $2{,}399$; \texttt{source\_parseval}: $1{,}468$; \texttt{island\_khintchine}: $909$) or a verified rational dual certificate passing \texttt{exact\_q9.verify} with zero Hellinger rows ($\lambda_{38}=\lambda_{39}=\lambda_{67}=0$), zero banked $q=7,8$ rows ($\lambda_{68}=\lambda_{97}=0$), and zero disabled affine-Khintchine rows ($\lambda_{69}=\dots=\lambda_{75}=0$).
+
+Inside \texttt{exact\_q9.verify}, pointwise nonnegativity on each segment $[0, 1]^2 \times [y_a, y_b]$ ($c \in \{-1, 0, +1\}$) is certified by \texttt{positive\_q9} in pure exact integer/rational arithmetic (untrusted floating-point values appear strictly in candidate witness-selection heuristics in \texttt{exact\_fourier\_w1d.py}, float64 $\Phi^{-1}$ Newton seeds in \texttt{certify\_phi\_subsolution.py} that are unconditionally bracket-certified in pure \texttt{flint.arb} with a pure-\texttt{arb} bisection fallback, and display/diagnostic formatting; zero floating-point casts enter any certified bound, comparison, or exclusion decision; JSON parsing rejects floating-point literals via \texttt{parse\_float} across all certified covers, \texttt{exterior\_q9\_certs.json}, \texttt{stein\_minorants.json}, and all \texttt{base\_modules} CLIs, while the offline anchor JSONs retain four non-certified diagnostic/timing floats and strictly enforce \texttt{\_q\_exact}/\texttt{\_is\_exact\_int} on every mathematically certified field):
+\begin{itemize}
+  \item Active Lorenz hinges $w \max(0, X(t, b) - \tau)$ use exact 4-corner bilinear integer representations; on every sub-box, inactive hinges ($\max \le 0$) are dropped, always-active hinges ($\min \ge 0$) are folded directly into the Bernstein tensor, and straddling hinges are lower-bounded by the supporting homogeneous linear minorant $\alpha v \le \max(0, v)$ using the truncated rational secant slope $\alpha = \lfloor 256 \cdot \mathrm{hi} / (\mathrm{hi} - \mathrm{lo})\rfloor / 256 \in [0, 255/256]$.
+  \item Active Borell $\sqrt{\cdot}$-RHC radicals $-\sqrt{X}$ ($490$ certified leaves; zero Hellinger radicals) are lower-bounded by exact integer-\texttt{isqrt} rational AM--GM tangents refined dynamically under exact integer de Casteljau bisection.
+  \item The unbounded tail $Y \ge K$ is certified identically for all $Y \in [K, \infty)$ via exact Bernstein positivity of every power coefficient in $s = Y - K \ge 0$ (and exact tail remainder at $j=0$ when \texttt{exp\_y}/\texttt{erf\_lin} cuts are present).
+\end{itemize}
+
+\begin{table}[h]
+\centering\small
+\caption{Standalone zero-float verification summary (\texttt{certify\_q9.py}, recorded verbatim in \texttt{full\_replay\_audit.json} and \texttt{delta\_verification\_audit.json}).}\label{tab:summary}
+\begin{tabular}{lr}
+\toprule
+Metric & Verified Value \\
+\midrule
+Contiguous $R$-slabs covering $[3/20, 15/16]$ & \NumSlabs{} \\
+Certified \texttt{ell\_exp} anchors (\NumLadderAnchors{} L + \NumMidpointAnchors{} M) & \NumAnchors{} (\TotalAnchorBoxes{} 4D boxes) \\
+Binary partition splits (zero gaps, overlaps, pending) & \TotalSplits{} \\
+Total leaves in gap-free 3D partition & \TotalLeaves{} \\
+Certified dual boxes (total / Lorenz / low-$\beta$ / $W_{\mathrm{even}}$) & \TotalCertLeaves{} / \TotalLorenzLeaves{} / \TotalLowbLeaves{} / \TotalWevenLeaves{} \\
+Forbidden rows ($\lambda_{38}, \lambda_{39}, \lambda_{67}, \lambda_{68}, \lambda_{69..75}, \lambda_{97}$) active & $0$ (hard-banned) \\
+Tilted Fourier leaves (\texttt{w1d\_tilt} 0 / 1 / 2 / 3 / 4) & 33{,}069 / 618 / 3{,}136 / 102{,}293 / 117{,}044 \\
+Exact analytic exclusion leaves & \TotalExclLeaves{} \\
+Pre-fork dedup (unique Lorenz / atomic $(B, V)$ groups) & \UniqueLorenzPrecomp{} / \UniqueBVGroups{} \\
+Exterior $q=9$ subcovers (\texttt{verify\_exterior\_q9.py}) & $257 + 1{,}717$ leaves (zero Hellinger) \\
+Worst certified expectation gap ($\max \mathrm{upper\_gap}$, Leaf~\#174553) & $\WorstGap < 0$ \\
+Standalone parallel replay (60 workers, C/GMP + dedup) & \ReplaySec{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Optional C/GMP Pure-Integer Accelerator, Two-Sided Parity, and Pure-Python Verification}
+To make full standalone replay practical on a workstation without enlarging the trusted computing base, \texttt{bnb\_gmp.c} ($412$ total lines / $382$ non-blank lines of pure-integer C, zero floating point, zero \texttt{sqrtlo} or rational reduction logic, hardened with compile-time \texttt{\_Static\_assert} ABI checks, runtime \texttt{\_\_gmp\_bits\_per\_limb} verification, and \texttt{size\_t}/\texttt{INT\_MAX} overflow guards; loaded by the $335$-line / $292$-non-blank-line \texttt{bnb\_gmp\_loader.py} with \texttt{0o700} + \texttt{lstat} non-symlink/owner/permission cache verification and graceful pure-Python fallback for \texttt{maxd > 63}) accelerates strictly the non-radical (\texttt{not has\_rad}) path of \texttt{\_run\_bnb}, compiled on demand from source against \texttt{libgmp.so.10} (with startup 160-bit GMP ABI + positive hinge-fold + negative-vertex + de Casteljau self-tests and automatic pure-Python fallback if \texttt{gcc}/\texttt{libgmp} is absent). All Borell-radical leaves ($490$ leaves) run the pure-Python kernel, and \texttt{--reference} disables the C/GMP accelerator across the parent and every worker process (including non-\texttt{fork} multiprocessing start methods via \texttt{mp.Pool} \texttt{initializer}).
+
+\begin{itemize}
+  \item \textbf{Two-sided differential parity (\texttt{backend\_parity\_audit.json}, \texttt{audit\_bnb\_parity.py}, $970.04\,\mathrm{s}$ on $56$ workers against \texttt{q9\_cover.json.gz}, \texttt{bnb\_gmp.c} \texttt{f255aede}):} Across $401$ diverse valid leaves spanning all \NumSlabs{} slabs and all regimes ($330$ non-radical Lorenz leaves invoking \texttt{bnb\_gmp.c}, $32$ Borell-radical pure-Python fallback leaves, $84$ \texttt{exp\_y}, $82$ \texttt{erf\_lin}, $196$ 2D-projected, $3$ \texttt{weven}, $323$ \texttt{ep3}, and \texttt{w1d\_tilt} $0$--$4$), C/GMP and \texttt{--reference} agree bit-for-bit on \texttt{pass}, exact \texttt{upper\_gap}, and every segment's \texttt{(nodes, depth, proj\_2d)} across $3{,}061{,}300$ BnB nodes ($2{,}468{,}607$ genuine \texttt{bnb\_gmp.c} nodes, $27{,}995$ non-radical \texttt{C.positive} nodes, and $564{,}698$ radical-fallback nodes; $0$ mismatches; $2.19\times$ full-verify speedup on non-radical leaves / $2.21\times$ on \texttt{gmp}-active leaves). On tampered leaves, both backends agree $80/80$ on fixed $h_0 - 10^{-4}$ ($2$ rejected, $78$ still valid; $0$ mismatches), produce $80/80$ bit-for-bit identical rejections on razor-edge barely-failing BnB tampers calibrated against the \texttt{--reference} oracle ($68$ non-radical / $66$ genuinely rejected inside \texttt{bnb\_gmp.c}; $74$ \texttt{negative vertex}, $6$ \texttt{subdivision limit}; $0$ mismatches), and agree $12/12$ on diverse \texttt{lorenz\_w/2}, \texttt{lorenz\_tau\_up}, and \texttt{lam\_active/2} tampers ($12$ rejected / $8$ genuinely rejected inside \texttt{bnb\_gmp.c}; $0$ mismatches), and \texttt{--falsify} passes under both backends.
+  \item \textbf{Full frozen-kernel replay, delta-verification, and pure-Python \texttt{--reference} provenance (\texttt{full\_replay\_audit.json}, \texttt{delta\_verification\_audit.json}, \texttt{reference\_older8\_audit.json}):} Under the final frozen zero-Hellinger, zero-Row-97 kernel (\texttt{bnb\_gmp.c} \texttt{f255aede}), (i) a complete end-to-end standalone 3D replay of all \TotalLeaves{} interior leaves across all \NumSlabs{} slabs plus all five exterior Lemma~\ref{lem:reduction}(3) claims ($42.66\,\mathrm{s}$), Tier-1 anchor verification of all $50$ anchors (metadata, cutoffs, dictator corners, and 2D global Hessians in \texttt{flint.arb}, $7.37\,\mathrm{s}$; full Tier-2 4D anchor replay is provided via \texttt{--recertify-anchors [--anchor-shard i/N] [--max-wall-slab 0]}), and pre-fork precomputation of all \UniqueLorenzPrecomp{} unique Lorenz bounds ($92.54\,\mathrm{s}$) passed in \ReplaySec{} ($11{,}943.97\,\mathrm{s}$ leaf replay) on $60$ workers (\texttt{full\_replay\_audit.json}, tagged \texttt{"anchors\_4d\_recertified": false}; worst certified expectation gap $-386636409422897669086986693317674276566227 / 147083960950218502963200000000000000000000000000 \approx \WorstGap < 0$ at Leaf~\#174553, with the $50$ tightest leaf IDs recorded for independent \texttt{--reference} Tier-1 replay); (ii) all $2{,}242$ repaired Hellinger ($610$), Row~97 ($1{,}434$), and $U_{b,1}$-flagged ($198$) leaves yielded $2{,}676$ replacement leaves ($2{,}650$ certified + $26$ excluded), of which 100\% ($2{,}676 / 2{,}676$) independently passed dual-backend C/GMP + strict pure-Python \texttt{--reference} replay with $0$ mismatches and worst repaired gap $\WorstRepairedGap$ (\texttt{delta\_verification\_audit.json}); and (iii) \texttt{reference\_older8\_audit.json} preserves the independent \texttt{--reference} replay of the $8$ older pre-repair slabs (\texttt{0..3, 33..36}; $26{,}504$ leaves, worst gap $-6.324616 \times 10^{-4}$).
+\end{itemize}
+
+\subsection{Reproducibility and Negative-Control Falsification}
+All $21$ active Python modules in the bundle ($9$ top-level modules: \texttt{certify\_q9.py}, \texttt{verify\_exterior\_q9.py}, \texttt{exact\_q9.py}, \texttt{exact\_fourier\_w1d.py}, \texttt{certify\_phi\_ell\_global.py}, \texttt{certify\_phi\_subsolution.py}, \texttt{bnb\_gmp\_loader.py}, \texttt{audit\_bnb\_parity.py}, \texttt{run\_fast\_adversarial\_audit.py}, plus all $12$ vendored \texttt{base\_modules/*.py} modules; unused legacy \texttt{certify\_phi\_global.py} and \texttt{certify\_phi\_mix\_global.py} have been removed) refuse execution under \texttt{python3 -O} and raise explicit \texttt{ArithmeticError}/\texttt{ValueError} exceptions instead of bare \texttt{assert} statements. The standalone verifier resolves all paths relative to \texttt{Path(\_\_file\_\_)}, enforces \texttt{parse\_float} float-literal rejection on all certified covers and Base97 JSON inputs (and \texttt{\_q\_exact}/\texttt{\_is\_exact\_int} on all certified anchor fields), supports \texttt{--reference}, \texttt{--structure-only}, \texttt{--recertify-anchors [--anchor-shard i/N] [--max-wall-slab 0]}, \texttt{--shard k/N}, and \texttt{--slabs}, and passes the complete negative-control suite (\texttt{--falsify}) under both C/GMP and \texttt{--reference}:
+\begin{enumerate}
+  \item Rejects tampered Fourier body polynomial constant $40/10000 < 43/10000$ and tampered exponential body constant $6/25 > 1/5$, and executes all four vendored Base97 module \texttt{falsify=True} hooks plus \texttt{verify\_exterior\_q9.py --falsify} (including reversed negative-$\rho$ scalar intervals, unbound subcover certificates, negative $B_-$ in \texttt{w1\_gt\_2\_5}, bogus exclusions, and forbidden Row~69);
+  \item Rejects degenerate \texttt{NEW\_c}, invalid \texttt{exp\_y} ($g=0$, $w_{\mathrm{neg}} = -1$), invalid \texttt{erf\_lin} ($\beta = 0$, $w_{\mathrm{pos}} = -1$, sign flip), and invalid \texttt{weven} ($\sigma = 0$) certificates, while validating exact $\alpha = 0$ Gaussian-limit branches;
+  \item Rejects tampered \texttt{ell\_exp} anchors ($c + 1/20$, forged \texttt{params.global\_hess}, mismatched \texttt{params.r\_sb\_hi}), root and internal binary-split partition gaps/overlaps, non-split-axis child mutations, leaf containment mismatches, slab $R$-seam gaps, raw JSON floats, negative $\lambda_0$, every hard-forbidden multiplier ($\lambda_{38}, \lambda_{39}, \lambda_{67}, \lambda_{68}, \lambda_{69..75}, \lambda_{97} > 0$), tampered dual certificates ($h_0 - 1000$, $h_0 - 5$, $h_0 + 1000$), invalid anchor ordering $r_{\mathrm{anc}} < r_0$, and invalid \texttt{ep3} witnesses;
+  \item Rejects false exclusions across all $6$ analytic exclusion classes (\texttt{w1\_range}, \texttt{source\_parseval}, \texttt{stein97}, \texttt{refined}, \texttt{island\_khintchine}, and \texttt{fourier\_w1d} across all tilted modes \texttt{w1d\_tilt} $\in \{1, 2, 3, 4\}$ on $\mathrm{Maj}_3$ and $\mathrm{Maj}_5$);
+  \item Confirms exact rational $q=9$ inequality $\E[F_9(T_\rho f)] \le F_9(\rho)$ and exact Fourier envelopes across dictators, odd Majorities $\mathrm{Maj}_3, \dots, \mathrm{Maj}_{11}$, weighted halfspaces, and an explicit non-odd balanced monotone $n=6$ upper-set Boolean function $g(x_1, z)$ ($z \in \{-1, 1\}^5$, letting $k(z) := \#\{j \in \{1, \dots, 5\} : z_j = +1\}$: $g(+1, z) = +1 \iff k(z) \ge 2$ or $z = (+1, -1, -1, -1, -1)$ [$27/32$ ones], and $g(-1, z) = +1 \iff k(z) \ge 4$ and $z \ne (+1, +1, +1, +1, -1)$ [$5/32$ ones], which satisfies $\E[g] = 0$, $\beta = 11/16$, $d(g) = 5/32$, $v = 59/256$, $W_1(d) = 1/128 > 0$, and $W_{\mathrm{even}}(c) = 1/32 > 0$).
+\end{enumerate}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Combine Lemma~\ref{lem:reduction} (whose five exterior $q = 9$ claims are proved in Appendix~\ref{app:exterior} and independently zero-float certified by \texttt{verify\_exterior\_q9.py} with zero Hellinger and zero Row~97, modulo the offline 4D certification of the $21$ Claim~4 anchors and the external Lean-4 Courtade--Kumar theorem~\cite{CGJMNW26}) with the complete gap-free \NumSlabs{}-slab zero-float verification of $\mathcal{D} = [3/20, 15/16] \times [0, 15/16] \times [0, 29/32]$ (\texttt{q9\_cover.json.gz}, independently replayed in full across all \TotalLeaves{} leaves in \texttt{full\_replay\_audit.json} with zero Hellinger rows, zero Rows~68--75/97, exact worst certified expectation gap $\WorstGap < 0$ at Leaf~\#174553, and offline-certified 4D \texttt{ell\_exp} anchors independently re-certifiable via Tier-2 \texttt{--recertify-anchors}).
+\end{proof}
+
+\appendix
+
+\section{Self-Contained Zero-Hellinger Proof of the Exterior $q=9$ Bounds (Lemma~\ref{lem:reduction}(3))}\label{app:exterior}
+
+Every claim of Lemma~\ref{lem:reduction}(3) is proved below without invoking any Hellinger conjecture (neither biased nor balanced) and without importing any external $q \le 8$ bundle. The dependency graph is strictly acyclic: Claim~1 $\to$ Claim~2; Claim~3 is unconditional; Claim~4 uses only Claim~1's $W_1 \le 29/32$ (or not even that on $[1/4, 42/100]$) and verified \texttt{ell\_exp} anchors; Claim~5 uses Claim~1, Claim~4 on $[15/16, 99/100]$, and the Lean-4 formally verified Courtade--Kumar theorem~\cite{CGJMNW26} on $[99/100, 1)$. All numerical steps are independently verified in zero-float \texttt{flint.arb} and exact rational Bernstein arithmetic by \texttt{verify\_exterior\_q9.py} (invoked automatically by \texttt{certify\_q9.py --structure-only}); consistent with the Tier-1/Tier-2 boundary of Section~3.2, \texttt{verify\_exterior\_q9.py} re-proves all scalar, Bernstein, subcover, cutoff, and 2D global-Hessian steps from scratch while trusting the offline 4D slab summaries of the $21$ Claim~4 \texttt{ell\_exp} anchors ($\subseteq$ the $50$ anchors of Table~\ref{tab:ladder}, independently re-certifiable via Tier-2 \texttt{certify\_q9.py --recertify-anchors}) and the external Lean-4 theorem~\cite{CGJMNW26}.
+
+\subsection{Claim 1: Structural Cap $d(g) \ge 1/32 \implies \beta \le 15/16$ and $W_1(g) \le 29/32$}
+For any balanced monotone $g : \{-1, 1\}^n \to \{-1, 1\}$ with $\beta := \max_i \widehat g(i) = 1 - 2 d(g)$, $d(g) \ge 1/32$ is equivalent to $\beta \le 15/16$. Let $L(x) := \sum_{i=1}^n \widehat g(i) x_i$ ($W_1 = \E[L^2] = \sum_i \widehat g(i)^2$).
+\begin{itemize}
+  \item \textbf{High-$\beta$ regime $\beta \in [1/2, 15/16]$:} Writing $g = c + x_1 d$ with $\E d = \beta$, $\E[c^2] = 1 - \beta$, and $Y = \sum_{i=2}^n a_i z_i$ ($v = \E[Y^2]$), H\"older's inequality ($p = 4/3, q = 4$) and $\E[Y^4] \le 3 v^2$ give
+  \[
+    v = \E[c Y] \le (\E[c^2])^{3/4} (\E[Y^4])^{1/4} \le (1 - \beta)^{3/4} (3 v^2)^{1/4}
+    \implies v \le \sqrt{3}\,(1 - \beta)^{3/2}.
+  \]
+  Hence $W_1(g) = \beta^2 + v \le \beta^2 + \sqrt{3}\,(1 - \beta)^{3/2}$, which is convex on $[1/2, 15/16]$; its endpoint values are $\frac{1}{4} + \frac{\sqrt{6}}{4} \approx 0.862372 < 29/32$ at $\beta = 1/2$ and $\frac{225 + 4\sqrt{3}}{256} \approx 0.905970 < \frac{29}{32} = 0.90625$ at $\beta = 15/16$ (certified in \texttt{flint.arb}).
+  \item \textbf{Low-$\beta$ regime $\beta \in [0, 1/2]$:} If $W_1(g) \ge 29/32$, then $\delta := \beta / \sqrt{W_1} \le \frac{1/2}{\sqrt{29/32}} = \sqrt{8/29} < 0.526$. By the refined Peano--Stein--Fej\'er Khintchine bound (Appendix~\ref{app:base97}, Lemma~\ref{lem:app_refined_stein}) applied to $L/\sqrt{W_1}$,
+  \[
+    \sqrt{W_1} \le \frac{\E|L|}{\sqrt{W_1}} \le \sqrt{\frac{2}{\pi}}\!\left(1 + \Bigl(\frac{1}{2\sqrt{1 - \delta^2}} - \frac{1}{8}\Bigr)\delta^2\right) < 0.8997 < \sqrt{\frac{29}{32}} \approx 0.95197,
+  \]
+  a contradiction. Moreover, subdividing $\beta \in [0, 1/2]$ into $10$ sub-intervals yields a certified piecewise-constant upper envelope $W_{1,\max}(\beta)$ used by Claim~2.
+\end{itemize}
+
+\subsection{Claim 2: Small Correlation $\rho \in [0, 3/20]$}
+For any balanced monotone non-dictator $g$ with linear part $L = \beta x_1 + Y$ ($W_1 = \beta^2 + v \le 1$, $\beta + v \le 1$) and $e := 1 - W_1(g) > 0$, Parseval gives $\rho^2 - \E[(T_\rho g)^2] \ge \rho^2(1 - \rho^2) e$. Write $T_\rho g = \rho L + R$ where $R := T_\rho(g - L)$ is supported on Fourier degrees $\ge 2$. Since $(m - 1)\rho^2 \le 7 \cdot (3/20)^2 = 63/400 < 1$ for every even $m \in \{4, 6, 8\}$ and $\rho \in [0, 3/20]$, Bonami--Beckner $(2 \to m)$ hypercontractivity~\cite{Bonami70,Beckner75} yields
+\[
+  \|R\|_m = \|T_\rho(g - L)\|_m \le \|T_{\sqrt{m-1}\,\rho}(g - L)\|_2 \le (m - 1)\rho^2 \|g - L\|_2 = (m - 1)\rho^2 \sqrt{e}.
+\]
+Expanding $\E[(\rho L + R)^m] - \rho^m = \rho^m(\E[L^m] - 1) + m \rho^{m-1}\E[L^{m-1} R] + \sum_{j=2}^m \binom{m}{j} \rho^{m-j} \E[L^{m-j} R^j]$, we bound the three groups in exact ratio to $\rho^2 e$:
+\begin{itemize}
+  \item \textbf{$j = 0$ (linear excess):} Independence of $x_1$ and $Y$ with $\E[Y^{2k}] \le (2k-1)!!\,v^k$ gives $\E[L^m] \le \E[L^m]_{\mathrm{ub}} := \sum_{k=0,\,k\text{ even}}^m \binom{m}{k}(k-1)!!\,\beta^{m-k} v^{k/2}$, so $\rho^m(\E[L^m] - 1) \le K_m \rho^{m-2} (\rho^2 e)$ where $K_m \ge \sup (\E[L^m]_{\mathrm{ub}} - 1)/e$.
+  \item \textbf{$j = 1$ (odd-degree orthogonality):} Because $L^{m-1}$ is an odd function of $(x_1, z)$, its degree-$2$ Fourier projection vanishes identically ($(L^{m-1})^{=2} \equiv 0$). Thus $\E[L^{m-1} R] = \E[(L^{m-1})^{\ge 3} R^{\ge 3}]$; since $\|R^{\ge 3}\|_2 \le \rho^3 \sqrt{e}$, Cauchy--Schwarz yields $m \rho^{m-1} |\E[L^{m-1} R]| \le m M_m \rho^m (\rho^2 e)$ where $M_m \ge \sup \|(L^{m-1})^{\ge 3}\|_2 / \sqrt{e}$. Expanding $L^{m-1} = \sum_{k=0}^{m-1} \binom{m-1}{k}\beta^{m-1-k} x_1^{m-1-k} Y^k$ gives $\|(x_1 Y^2)^{\ge 3}\|_2 = \|(Y^2)^{=2}\|_2 = \sqrt{\E[Y^4] - v^2} \le \sqrt{2}\,v$ for $k = 2$ and $\|Y^k\|_2 \le \sqrt{(2k-1)!!}\,v^{k/2}$ for $k \ge 3$.
+  \item \textbf{$j \ge 2$ (hypercontractive remainder):} For every $j \ge 2$, $e^{j/2} \le e$; H\"older's inequality with $\|L\|_m \le ((m-1)!!)^{1/m}\sqrt{W_1} \le ((m-1)!!)^{1/m}$ and $\|R\|_m \le (m-1)\rho^2\sqrt{e}$ gives $\sum_{j=2}^m \binom{m}{j}\rho^{m-j}|\E[L^{m-j}R^j]| \le \Bigl(\sum_{j=2}^m \binom{m}{j}((m-1)!!)^{(m-j)/m}(m-1)^j \rho^{m+j-2}\Bigr)(\rho^2 e)$.
+\end{itemize}
+To certify global upper bounds $K_m, M_m$ without singularity at either endpoint, \texttt{verify\_small\_rho\_q9} splits $\beta \in [0, 1]$ into two regimes: on $\beta \in [1/2, 1]$, reparameterizing $\eta := 1 - \beta \in (0, 1/2]$ and $v = t\eta$ ($t \in [0, 1]$, since $v \le 1 - \beta$) gives $e = 1 - (1-\eta)^2 - t\eta = \eta(2 - t - \eta)$ with $2 - t - \eta \ge 1/2$, cancelling $\eta$ algebraically in $(\E[L^m]_{\mathrm{ub}} - 1)/e$ and yielding $\eta^{(k-1)/2}/\sqrt{2-t-\eta}$ in $\|(L^{m-1})^{\ge 3}\|_2/\sqrt{e}$ (certified over $32 \times 32$ \texttt{arb} boxes); on $\beta \in [0, 1/2]$, Claim~1's $10$-piece envelope guarantees $e \ge 1 - W_{1,\max}(\beta) \ge 3/20 > 0$ (certified over $8 \times 16$ sub-boxes per piece). Dividing by $1 - \rho^2$ yields $\mathrm{contrib}_m(\rho) := \frac{1}{1-\rho^2}\bigl(K_m \rho^{m-2} + m M_m \rho^m + \sum_{j=2}^m \binom{m}{j}((m-1)!!)^{(m-j)/m}(m-1)^j \rho^{m+j-2}\bigr) \ge \frac{\E[(T_\rho g)^m] - \rho^m}{\rho^2 - \E[(T_\rho g)^2]}$. Evaluating in 30-digit \texttt{flint.arb} at $\rho \le 3/20$ gives
+\[
+  126\,\mathrm{contrib}_4 + 84\,\mathrm{contrib}_6 + 9\,\mathrm{contrib}_8
+  \le 18.9156 + 5.7631 + 0.4114 = 25.0901 \quad (\text{exact unsplit total} \le 25.089932 < 36),
+\]
+proving $\E[F_9(T_\rho g)] \le F_9(\rho)$ for all $\rho \in [0, 3/20]$ with margin $> 10.91$.
+
+\subsection{Claim 3: Near-Dictator Regime $d(g) \le 1/32$ for All $\rho \in [3/20, 1]$}
+Write $g(x_1, z) = x_1(1 - 2 A(x_1, z))$ where $A(x_1, z) := \1_{\{g(x_1, z) \ne x_1\}}$ splits into its $x_1 = \pm 1$ fibers $A_+(z) := \1_{\{g(+1, z) = -1\}}$ and $A_-(z) := \1_{\{g(-1, z) = +1\}}$, with $\E[A_+] = \E[A_-] = d(g) =: \delta \in (0, 1/32]$ (by balance $\E g = 0$). Because $g$ is monotone in $x_1$ ($g(+1, z) \ge g(-1, z)$ pointwise), $A_+$ and $A_-$ are pointwise disjoint: $A_+ A_- \equiv 0$, so $A_+ + A_- \in \{0, 1\}$. Setting $p := T_\rho A_+ \in [0, 1]$, $q := T_\rho A_- \in [0, 1]$, and $s := p + q = T_\rho(A_+ + A_-)$ (with $\E[s] = 2\delta$), positivity of $T_\rho$ forces $s \in [0, 1]$, so $(p, q)$ lies in the simplex $\Delta_2 := \{p, q \ge 0,\; p + q \le 1\}$, parameterized exactly on $[0, 1]^2$ by $(p, q) = (su, s(1 - u))$. Moreover, since $c = A_- - A_+$ gives $T_\rho^{\mathrm{rest}} c = q - p = -(p - q)$, we have $T_\rho g(+1, z) = \rho(1 - s) - (p - q)$ and $T_\rho g(-1, z) = -\rho(1 - s) - (p - q)$; by evenness of $F_9$, $H_\rho(p, q) := \frac{1}{2}\bigl(F_9(\rho(1-s) + (p-q)) + F_9(\rho(1-s) - (p-q))\bigr) - F_9(\rho)$ vanishes identically at $s = 0$ and $H_\rho(su, s(1-u))/s$ is an exact polynomial in $(s, u, \rho)$. Classical Bonami--Beckner forward indicator hypercontractivity~\cite{Bonami70,Beckner75} on $A_\pm$ (mean $\delta$) and $A_+ + A_-$ (mean $2\delta$), together with Parseval on the zero-mean function $A_+ - A_-$ (since $(A_+ - A_-)^2 = A_+ + A_-$ by $A_+ A_- = 0$), yields the exact expectation bounds (with the four active constraints in \texttt{exterior\_q9\_certs.json} being \texttt{dual[0, 1, 3, 6]}):
+\[
+  \E[s] = 2\delta, \qquad
+  \E[p^k + q^k] \le 2\delta^{k/(1+(k-1)\rho^2)} \;\;(k \in \{2, 3, 4\}), \qquad
+  \E[s^k] \le (2\delta)^{k/(1+(k-1)\rho^2)} \;\;(k \in \{2, 3\}), \qquad
+  \E[(p - q)^2] \le 2\rho^2\delta.
+\]
+Dividing by $2\delta = \E[s]$ and using $\delta \le 1/32$ (monotone in $\rho \le r_+$) certifies $\E[H_\rho(p, q)] < 0$:
+\begin{itemize}
+  \item \textbf{Interior $\rho \in [3/20, 15/16]$:} Partitioned into $16$ contiguous rational $R$-boxes in \texttt{exterior\_q9\_certs.json}. On each box, an exact rational dual polynomial in $(s, u, \rho)$ combining the four active inequalities $\E[s] = 2\delta$ (\texttt{dual[0]}), $\E[p^2 + q^2] \le 2\delta^{2/(1+\rho^2)}$ (\texttt{dual[1]}), $\E[p^4 + q^4] \le 2\delta^{4/(1+3\rho^2)}$ (\texttt{dual[3]}, active on boxes $0$--$7$), and $\E[(p-q)^2] \le 2\rho^2\delta$ (\texttt{dual[6]}, active on boxes $0$--$1$) is verified nonnegative on $\Delta_2 \times [r_-, r_+]$ (i.e., $(s, u, \rho) \in [0, 1]^2 \times [r_-, r_+]$) by 3D exact rational Bernstein subdivision ($308$ total nodes; worst per-$s$ gap $\le -0.17219$, i.e., $\E[H_\rho] \le -0.17219\,\E[s] = -0.34438\,\delta < 0$).
+  \item \textbf{Analytic tail $\rho \in [15/16, 1)$:} Exact 3D rational Bernstein certification ($5$ nodes, depth $2$) on $(s, u, \rho) \in [0, 1]^2 \times [15/16, 1]$ proves pointwise on $\Delta_2 \times [15/16, 1]$:
+  \[
+    H_\rho(p, q) \le -450\bigl(p(1 - p) + q(1 - q)\bigr) + 1152(1 - \rho)(p + q).
+  \]
+  Taking expectations gives $\E[p(1-p) + q(1-q)] \ge 2\delta\bigl(1 - \delta^{(1-\rho^2)/(1+\rho^2)}\bigr)$. Since $\delta \le 1/32$ and $\frac{1 - \rho^2}{1 + \rho^2} = (1 - \rho)\frac{1 + \rho}{1 + \rho^2} \ge 1 - \rho$ on $[0, 1]$, concavity of $x \mapsto 1 - 32^{-x}$ on $[0, 1/16]$ gives
+  \[
+    1 - \delta^{(1-\rho^2)/(1+\rho^2)} \ge 1 - 32^{-(1 - \rho)} \ge 16\bigl(1 - 32^{-1/16}\bigr)(1 - \rho)
+  \]
+  for all $\rho \in [15/16, 1)$, yielding $\E[H_\rho(p, q)] \le \bigl(-450 \cdot 16(1 - 32^{-1/16}) + 1152\bigr)(1 - \rho)\,\E[s] \le -250.2348\,(1 - \rho)\,\E[s] = -500.4696\,(1 - \rho)\,\delta < 0$ uniformly on $\rho \in [15/16, 1)$ and $\delta \in (0, 1/32]$.
+\end{itemize}
+
+\subsection{Claim 4: Small First-Level Weight $W_1(g) \le 2/5$ for All $\rho \in [3/20, 99/100]$}
+Set $U := |T_\rho g| \in [0, 1]$ and $W := 2/5$. For every balanced $g$ with $W_1(g) \le W$, Parseval and $g T_\rho g \le |T_\rho g|$ give
+\[
+  \E[U^2] \le W \rho^2 + (1 - W)\rho^4, \qquad
+  \E[U^2 - \rho^2 U] \le \sum_{k \ge 1} (\rho^{2k} - \rho^{k+2}) W_k(g) \le W \rho^2(1 - \rho),
+\]
+together with Bonami--Beckner $\E[U^m] \le \bigl((m-1)\rho^2 W + (m-1)^2 \rho^4 (1 - W)\bigr)^{m/2}$ whenever $(m-1)\rho^2 \le 1$ ($m \in \{4, 6, 8\}$). For every threshold $\tau \in [1/2, 1)$, letting $g_\pm := \frac{1 \pm g}{2}$ (each balanced with mean $1/2$), we have $\min(T_\rho g_+, T_\rho g_-) = \frac{1 - U}{2} \le \frac{1}{2} \le \tau$ and $\max(T_\rho g_+, T_\rho g_-) = \frac{1 + U}{2}$, giving the exact pointwise identity $(T_\rho g_+ - \tau)_+ + (T_\rho g_- - \tau)_+ = \bigl(\frac{1 + U}{2} - \tau\bigr)_+$; applying Proposition~\ref{prop:lorenz}(a) to $g_+$ and $g_-$ yields the 1-function Lorenz cut $\E\!\left[\bigl(\frac{1 + U}{2} - \tau\bigr)_+\right] \le 2 U_{\tilde\Phi_r}(\tau; 1/2)$ (knot at $U = 2\tau - 1$) from verified \texttt{ell\_exp} anchors ($r_{\mathrm{anc}} \ge r_+$).
+\begin{itemize}
+  \item \textbf{Low scalar band $[3/20, 1/4]$:} $10$ contiguous exact rational intervals in \texttt{exterior\_q9\_certs.json} using $U^2$, $U^2 - r_+^2 U$, and Bonami--Beckner $U^4, U^6$ (1D exact Bernstein pointwise checks; worst gap $\le -0.0224 < 0$).
+  \item \textbf{Mid section subcover $[1/4, 42/100]$:} Zero-Hellinger, zero-Row-97 section subcover \texttt{exterior\_w1\_mid\_cover.json} over $[1/4, 42/100] \times [0, 13/20] \times [0, 2/5]$ (note $\beta^2 + v \le 2/5 \implies \beta < 13/20$ and $v \le 2/5$) with $\lambda_5 = \lambda_6 = \lambda_{69..75} = \lambda_{76..96} = 0$ and zero $W_1 \ge 2/5$ exclusions ($257$ leaves: $193$ certified + $64$ exact \texttt{w1\_gt\_2\_5}/\texttt{source\_parseval} exclusions; worst gap $-3.6808 \times 10^{-2}$).
+  \item \textbf{High scalar band $[42/100, 99/100]$:} $52$ contiguous exact rational intervals in \texttt{exterior\_q9\_certs.json}: $26$ Lorenz-anchored intervals on $[21/50, 1293/1600]$ using $U^2 - r_+^2 U$ and $21$ of the $50$ \texttt{ell\_exp} anchors (Tier-1 validated in \texttt{verify\_exterior\_q9.py}, full 4D replay via Tier-2 \texttt{--recertify-anchors}), plus $12$ pure-polynomial intervals on $[1293/1600, 15/16]$ and $14$ pure-polynomial intervals on $[15/16, 99/100]$ using solely $U^2 - r_+^2 U$ (worst gap $\le -0.0795 < 0$).
+\end{itemize}
+
+\subsection{Claim 5: High Correlation $\rho \in [15/16, 1]$ with $d(g) \ge 1/32$}
+By Claim~1, $W_1(g) \le W := 29/32$ and $\beta \le 15/16$.
+\begin{itemize}
+  \item \textbf{Sub-band $[15/16, 99/100]$:} Claim~4 already closes $W_1(g) \le 2/5$ on $[15/16, 99/100]$, leaving $W_1(g) \in [2/5, 29/32]$. The zero-Hellinger, zero-Row-97 section subcover \texttt{exterior\_high\_rho\_cover.json} over $[15/16, 99/100] \times [0, 15/16] \times [0, 29/32]$ closes all $1{,}717$ leaves ($1{,}451$ certified + $266$ exact exclusions, $0$ Lorenz cuts; worst gap $-4.1347 \times 10^{-4}$).
+  \item \textbf{Near-1 band $[99/100, 1)$ via Lean-4 verified Courtade--Kumar~\cite{CGJMNW26}:} By the Courtade--Kumar theorem for balanced Boolean functions (formally verified in Lean~4 in~\cite{CGJMNW26}), $\E\bigl[h_2(\frac{1 + T_\rho g}{2})\bigr] \ge h_2(\frac{1 + \rho}{2})$ where $h_2(p) := -p\log p - (1-p)\log(1-p)$. Writing $U = |T_\rho g|$, we also have $\E[(1 - U)(1 + U - \rho^2)] = 1 - \rho^2 + \rho^2\E[U] - \E[U^2] \ge (1 - \rho)(1 + \rho - W\rho^2)$. Hence for any $c_2, c_3 \ge 0$ and $\Delta\nu := \max_{u \in [0, 1]} \bigl(c_2(1-u)(1+u-\rho^2) + c_3 h_2(\frac{1+u}{2}) - (255 - F_9(u))\bigr)_+$,
+  \[
+    \frac{F_9(\rho) - \E[F_9(T_\rho g)]}{1 - \rho}
+    \ge c_2(1 + \rho - W\rho^2) + c_3 \frac{h_2(\frac{1+\rho}{2})}{1 - \rho} - \frac{\Delta\nu}{1 - \rho} - \frac{255 - F_9(\rho)}{1 - \rho}.
+  \]
+  On $[99/100, 9999/10000]$, $10$ contiguous exact rational intervals in \texttt{exterior\_q9\_certs.json} certify strictly positive RHS in 30-digit \texttt{flint.arb} (worst margin $+2.3043$). On the analytic tail $[9999/10000, 1)$, set $\varepsilon := 1 - \rho \in (0, 10^{-4}]$, $c_2 := 780$, $A := 650$, and $c_3(\varepsilon) := A / \log(2/\varepsilon) \le c_{3,\max} := A/\log(20000)$. On $u \in [0, 99/100]$, 1D adaptive \texttt{arb} subdivision certifies $c_2(1-u)(1+u-r_{\mathrm{cut}}^2) + c_{3,\max} h_2(\frac{1+u}{2}) - (255 - F_9(u)) \le -1.4852 < 0$. On $u = 1 - \eta$ with $\eta \in [0, 1/100]$, exact rational Bernstein certification proves $255 - F_9(1 - \eta) \ge 1152\eta - 2880\eta^2$, while $h_2(\eta/2) \le \frac{\eta}{2}(\log(2/\eta) + 1)$, so with $\alpha := 1152 - 2880/100 - 780(1 + 2/10000) > 343.04$ and $\gamma := 2\alpha/A > 1.0555 > 1$, optimizing over $\eta > 0$ yields $\Delta\nu(\varepsilon)/\varepsilon \le \frac{A}{2\log(2/\varepsilon)}(\varepsilon/2)^{\gamma - 1} \le 18.9367$. Since $c_3(\varepsilon) h_2(\varepsilon/2)/\varepsilon \ge A/2 = 325$, $1 + \rho - W\rho^2 \ge 2 - W = 35/32$, and $(255 - F_9(\rho))/(1-\rho) \le F_9'(1) = 1152$ (by convexity of $F_9$), we obtain
+  \[
+    \frac{F_9(\rho) - \E[F_9(T_\rho g)]}{1 - \rho}
+    \ge 780 \cdot \frac{35}{32} + 325 - 18.9367 - 1152 \ge +7.1883 > 0
+  \]
+  for every $\rho \in [9999/10000, 1)$.
+\end{itemize}
+
+\section{Self-Contained Statements and Proofs for Active Base97 Constraints, Moment Enclosures, and Non-Fourier Exclusions}\label{app:base97}
+
+Let $c : \{-1, 1\}^{n-1} \to \{-1, 0, +1\}$, $d : \{-1, 1\}^{n-1} \to \{0, 1\}$ with $c^2 + d = 1$, $\E c = 0$, $\beta = \E d \in [B_-, B_+]$, $\eta := (1 - \beta)/2$, $Y = \sum_{i=2}^n a_i z_i$ ($a_i = \widehat c(i) \in [0, \beta]$), $v = \E[Y^2] \in [V_-, V_+]$, $s_j := \sum_{i=2}^n a_i^{2j}$, $Z_j := \sum_{i=2}^n a_i^j z_i$, $p := T_r \1_{\{c=1\}}$, $q := T_r \1_{\{c=-1\}}$, $a = p - q = T_r c$, $b = 1 - p - q = T_r d$. Write $B_s := B_- + B_+$, $B_p := B_- B_+$, $B_m := B_s/2$, $V_m := (V_- + V_+)/2$, $C_B(d) := B_s d - B_p$ ($\beta^2 \le \E[C_B(d)]$), and let $L_j(v) = s_j^* v + z_j^*$ denote the upper secant of $v^j$ on $[V_-, V_+]$.
+
+\subsection{Equalities ($h_0$--$h_4$) and Active Inequality Families (Rows 0--37, 40--66, 76--96)}
+\begin{enumerate}
+  \item \textbf{Five linear equalities ($h_0, \dots, h_4$, \texttt{exact\_coupled.py}):}
+  \[
+    \E[1] = 1, \quad \E[b - d] = 0, \quad \E[c Y - Y^2] = 0, \quad \E[a Y - r Y^2] = 0, \quad \frac{1}{3}\E\bigl[(a - r^3 c)Y^3 - r(1 - r^2)Y^4\bigr] = 0,
+  \]
+  following from $\E T_r d = \E d$, self-adjointness $\E[a Y] = r \E[c Y] = r v$, and $T_r Y^3 = r^3 Y^3 + r(1 - r^2)(3vY - 2Z_3)$ paired with $c$ ($\E[c Z_3] = s_2$, $\E[Y^4] = 3v^2 - 2s_2$).
+  \item \textbf{Box, Parseval, $W_1$-range, and McCormick rows (Rows 0--10, \texttt{exact\_coupled.py}):} $B_- \le \E d \le B_+$ (Rows 0--1), $V_- \le \E Y^2 \le V_+$ (Rows 2--3), $\E[d + Y^2] \le 1$ (Row 4), $\E[Y^2 + 2 B_m d] \le 29/32 + B_m^2$ (Row 5, from $W_1 = \beta^2 + v \le 29/32$ and $\beta^2 \ge 2 B_m \beta - B_m^2$), $\E[-Y^2 - B_s d] \le -2/5 - B_p$ (Row 6, from $W_1 \ge 2/5$), and the four McCormick relaxations of $\E[(b - r^2 d)Y^2] = (1 - r^2)\beta v$ (Rows 7--10, from $(\beta - B_\pm)(v - V_\pm) \gtrless 0$).
+  \item \textbf{Six spectral energy rows (Rows 11--16, \texttt{exact\_coupled.py}):} Termwise Fourier degree comparisons give
+  \begin{align*}
+    \E[a^2 - r^2(1-r^2)Y^2 + r^4 d] &\le r^4, &
+    \E[a^2 - r^2 ca - r^2(1-r)Y^2] &\le 0, \\
+    \E[b^2 - r db - (1-r)C_B(d)] &\le 0, &
+    \tfrac{1}{4}\E\bigl[(1-b)^2 + a^2 - r((1-d)(1-b) + ca) - (1-r)(1-2d+C_B(d))\bigr] &\le 0, \\
+    \E[a^2 + r^2 b^2 - r^2 ca - r^3 db - r^2(1-r)(C_B(d)+Y^2)] &\le 0, &
+    \E[a^2 + r^2 b^2 - r^2(1-r^2)(C_B(d)+Y^2)] &\le r^4.
+  \end{align*}
+  \item \textbf{Gaussian Rademacher even moments and $Y^4, Y^6$ coefficient-cap rows (Rows 17--25, \texttt{exact\_coupled.py}):} For $j \in \{2, 3, 4, 5, 6\}$ (Rows 17--21), $\E[Y^{2j}]/(2j-1)!! \le v^j \le \E[s_j^* Y^2 + z_j^*]$. Using $\E Y^4 = 3v^2 - 2s_2 \ge \max(v^2, 3v^2 - 2\beta^2 v)$ gives Rows 22--23: $\E[-Y^4 + (6V_m - 2B_+^2)Y^2] \le 3V_m^2$ and $\E[-Y^4 + 2V_m Y^2] \le V_m^2$. Using $\E Y^6 = 15v^3 - 30 v s_2 + 16 s_3$ with $0 \le s_3 \le \beta^2 s_2$ gives Rows 24--25 (scaled by $1/15$): $\E[-Y^6 + 15 V_- Y^4 - 30 s_3^* Y^2] \le 30 z_3^*$ and $\E[Y^6 + (8 B_-^2 - 15 V_+) Y^4 + (90 V_m^2 - 24 B_+^2 s_2^*) Y^2] \le 60 V_m^3 + 24 B_+^2 z_2^*$.
+  \item \textbf{Coupled quadratic-form spectral energies (Rows 26--37, \texttt{exact\_coupled.py}):} Applying $\|T_r h\|_2^2 \le r\langle h, T_r h\rangle$ to $h = d - \beta + z(Y^2 - v)$ ($z \in \{1/2, 1, 2, -1\}$) gives $\E[b^2 - rdb] - (1-r)\beta^2 \le r^3(1-r)(2z(\E[dY^2] - \beta v) + z^2(\E Y^4 - v^2))$; relaxing $\beta^2 \le \E[C_B(d)]$, $v^2 \ge 2 V_m v - V_m^2$, and the two sign-appropriate McCormick corners $(B_0, V_0) \in \{(B_-, V_-), (B_+, V_+)\}$ for $z > 0$ (where $\beta v \ge B_0 v + V_0\beta - B_0 V_0$) or $\{(B_-, V_+), (B_+, V_-)\}$ for $z = -1$ (where $\beta v \le B_0 v + V_0\beta - B_0 V_0$) yields the $8$ pure polynomial rows (Rows~26--33)
+  \[
+    \E\!\left[b^2 - rdb - (1-r)C_B(d) - r^3(1-r)\bigl(2z(dY^2 - B_0 Y^2 - V_0 d + B_0 V_0) + z^2(Y^4 - 2 V_m Y^2 + V_m^2)\bigr)\right] \le 0.
+  \]
+  Applying $\|T_r h\|_2^2 \le r^2\langle h, T_r h\rangle$ to $h = c - Y + z(Y^3)^{=3}$ ($z \in \{1/8, 1/4, 1/2, 1\}$) gives $\E[a^2 - r^2 ca] - r^2(1-r)v \le r^5(1-r)\bigl(2z(\E[cY^3] - \E Y^4) + \frac{3}{4}z^2(\E Y^6 - 3v\E Y^4 + 2v^3)\bigr)$; substituting $V_{3,\mathrm{up}} := \frac{3}{4}(Y^6 - 3 V_- Y^4 + 2 L_3(Y^2))$ (as in Item~8 below) yields the $4$ pure polynomial rows (Rows~34--37)
+  \[
+    \E\!\left[a^2 - r^2 ca - r^2(1-r)Y^2 - r^5(1-r)\bigl(2z(cY^3 - Y^4) + z^2 V_{3,\mathrm{up}}\bigr)\right] \le 0.
+  \]
+  \item \textbf{Forward indicator hypercontractivity (Rows 40--49, \texttt{exact\_biased.py}):} Classical Bonami--Beckner $\E[z] \le \mu^{k/(1+(k-1)r_0^2)}$ for $(z, \mu) \in \{(\frac{p^k+q^k}{2}, \eta), (b^k, \beta)\}$ at $k \in \{2, 3, 4, 6, 8\}$ with convex upper secants on $[\mu_-, \mu_+]$. (Rows $38, 39, 67, 68, 69\text{--}75, 97$ are permanently disabled and hard-forbidden.)
+  \item \textbf{Fourth/fifth conditional regressions and lower Rademacher moments (Rows 50--57, \texttt{exact\_full.py}):} Set $\Delta_v := (V_+ - V_-)/2$, $\Delta_\beta := (B_+ - B_-)/2$, $k := r^3(1 - r^2)$, $k_2 := r^2(1 - r^2)$, $h_s := (1 - r^2)(1 - 3r^2)$, $h_a := (1 - r^2)(1 + 3r^2)$ (note $|h_s| \le h_a$ on $[0, 1]$), $\mathrm{cap}_3 := \sqrt{3 V_+^3}$, and $d_{2,\mathrm{cap}} := V_+ \min(1, \sqrt{3 B_+})$ (outward-rounded via exact \texttt{isqrt} \texttt{sqrtup}), with box error constants
+  \[
+    e_a := 20 B_+^2 \mathrm{cap}_3 + \Delta_v\bigl(10\,\mathrm{cap}_3 + \tfrac{15}{2} V_+^2\bigr), \qquad
+    e_b := 8 B_+^2 d_{2,\mathrm{cap}} + 6\Delta_v d_{2,\mathrm{cap}}, \qquad
+    e_\beta := 3\Delta_\beta V_+^2.
+  \]
+  Using the exact Boolean-Fourier identity $\E[Y^2 Z_3^2] = v s_3 + 2 s_2^2 - 2 s_4 \le 3\beta^4 v^2$ (whence $|\E[c Y^2 Z_3]| \le \sqrt{\E[Y^2]\E[Y^2 Z_3^2]} \le \sqrt{3}\beta^2 v^{3/2} \le B_+^2 \mathrm{cap}_3$ and $|\E[d Y Z_3]| \le \min(\sqrt{\E[Y^2]\E[Z_3^2]},\, \sqrt{\E[d^2]\E[Y^2 Z_3^2]}) \le \beta^2 v \min(1, \sqrt{3\beta}) \le B_+^2 d_{2,\mathrm{cap}}$), expanding $T_r Y^5$ paired with $c$ and $T_r Y^4$ paired with $d$, substituting $s_2 = (3v^2 - \E Y^4)/2$ and $s_3 = (\E Y^6 + 30v^3 - 15v\E Y^4)/16$, and shifting $v = V_m + (v - V_m)$, $\beta = B_m + (\beta - B_m)$ yields the exact regression polynomials
+  \begin{align*}
+    q_a &:= (a - r^5 c)Y^5 - 10 k V_m c Y^3 + \tfrac{5}{2} k V_m Y^4 - \tfrac{1}{2} r(1 - r^2)(2 - 3r^2) Y^6, \\
+    q_b &:= (b - r^4 d)Y^4 - 6 k_2 V_m d Y^2 - B_m h_s Y^4,
+  \end{align*}
+  giving Rows 50--53 (with $L_j(v) = s_j^* v + z_j^*$ the upper secant of $v^j$ on $[V_-, V_+]$):
+  \begin{align*}
+    \tfrac{1}{15}\E[q_a - 15 k s_3^* Y^2] &\le k(z_3^* + \tfrac{1}{15}e_a), &
+    \tfrac{1}{15}\E[-q_a + 45 k V_m^2 Y^2] &\le k(2 V_m^3 + \tfrac{1}{15}e_a), \\
+    \tfrac{1}{3}\E[q_b - 6 k_2 B_+ s_2^* Y^2] &\le \tfrac{1}{3}(6 k_2 B_+ z_2^* + k_2 e_b + h_a e_\beta), &
+    \tfrac{1}{3}\E[-q_b + 12 k_2 B_- V_m Y^2] &\le \tfrac{1}{3}(6 k_2 B_- V_m^2 + k_2 e_b + h_a e_\beta).
+  \end{align*}
+  For Rows 54--57 ($j \in \{3, 4, 5, 6\}$), the exact identity $\E[Y^6]/15 = v^3 - 2 v s_2 + \frac{16}{15}s_3 \ge v^3 - 2\beta^2 v^2$ gives $c_3 = 2$ at $j = 3$ (Row 54), while dropping non-distinct index tuples via the collision union bound gives $\E[Y^{2j}]/(2j-1)!! \ge v^j - c_j \beta^2 v^{j-1}$ with $c_j = \binom{j}{2}$ for $j \in \{4, 5, 6\}$ (Rows 55--57); linearizing $v^j \ge j V_m^{j-1} v - (j-1) V_m^j$ and $v^{j-1} \le L_{j-1}(v)$ yields $\E[-Y^{2j}/(2j-1)!! + (j V_m^{j-1} - c_j B_+^2 s_{j-1}^*)Y^2] \le (j-1) V_m^j + c_j B_+^2 z_{j-1}^*$.
+  \item \textbf{Combined degree-$3$/degree-$5$ chaos calibrations (Rows 58--66, \texttt{exact\_advanced.py}):} Applying $\|T_r h\|_2^2 \le r^2\langle h, T_r h\rangle$ to $h = c - Y + z_3 (Y^3)^{=3} + z_5 (Y^5)^{=5}$ for $(z_3, z_5) \in \{1/8, 1/4, 1/2\} \times \{-1/32, -1/16, -1/8\}$ (orthogonal eigenfunctions with $k_3 := r^5(1 - r)$ and $k_5 := r^7(1 - r^3)$) gives $\E[a^2 - r^2 ca - r^2(1-r)Y^2] \le k_3(2 z_3 C_3 + z_3^2 V_3) + k_5(2 z_5 C_5 + z_5^2 V_5)$, where $C_3 := \E[c Y^3 - Y^4]$, $V_3 := \|(Y^3)^{=3}\|_2^2 = \frac{3}{4}(\E Y^6 - 3v\E Y^4 + 2v^3) \le \E[V_{3,\mathrm{up}}]$ with $V_{3,\mathrm{up}} := \frac{3}{4}(Y^6 - 3 V_- Y^4 + 2 L_3(Y^2))$, $V_5 := \|(Y^5)^{=5}\|_2^2 = 14400 e_5(a^2) \le 120 v^5 \le \E[V_{5,\mathrm{up}}]$ with $V_{5,\mathrm{up}} := 120 L_5(Y^2)$, and $C_5 := \E[c(Y^5)^{=5}] = \E[cY^5] - 10v\E[cY^3] - 15v^3 + \frac{5}{2}v\E Y^4 + \frac{3}{2}\E Y^6 + 20\E[cY^2 Z_3] \ge \E[C_{5,\mathrm{lo}}]$ with $C_{5,\mathrm{lo}} := c Y^5 - 10 V_m c Y^3 + \frac{5}{2} V_m Y^4 + \frac{3}{2} Y^6 - 15 L_3(Y^2) - e_a$. Because $z_5 < 0$ for all three choices, $-2 k_5 z_5 = +2 k_5 |z_5| > 0$, so substituting the lower bound $C_{5,\mathrm{lo}} \le C_5$ preserves the inequality direction and yields the $9$ pure polynomial rows
+  \[
+    \E\!\left[(a^2 - r^2 ca - r^2(1-r)Y^2) - k_3(2 z_3 (c Y^3 - Y^4) + z_3^2 V_{3,\mathrm{up}}) - k_5(2 z_5 C_{5,\mathrm{lo}} + z_5^2 V_{5,\mathrm{up}})\right] \le 0.
+  \]
+  \item \textbf{Peano--Stein--Fej\'er and Stein-kernel bootstrap Khintchine rows (Rows 76--96, \texttt{exact\_quadratic.py}, \texttt{exact\_refined.py}, \texttt{exact\_stein97.py}, \texttt{stein\_kernel.py}):}
+\end{enumerate}
+
+\begin{lemma}[Refined Peano--Stein--Fej\'er and Certified Stein-Kernel Bootstrap]\label{lem:app_refined_stein}
+Let $W = \sum_{i=1}^m u_i X_i$ be a normalized Rademacher sum ($\sum u_i^2 = 1$, $u_i \ne 0$ with zero coefficients omitted without loss of generality, $0 < \delta := \max_i |u_i| \le \bar\delta < 1$), $W_{-i} := W - u_i X_i$ be the leave-one-out sum, $S_3 := \sum_i |u_i|^3$, $S_4 := \sum_i u_i^4$, $a_0 := \sqrt{2/\pi} < \kappa := 399/500$, and $C_0 \ge (1 - \bar\delta^2)^{-1/2}$ be a rational upper enclosure. Let $h(x) := \int_0^\infty t^3 e^{-xt - t^2/2}\,dt$ ($x \ge 0$), and for each $i$ let $z$ denote an independent Peano-kernel variable on $[-|u_i|, |u_i|]$ with density $\frac{3(u_i^2 - z^2)}{4|u_i|^3}\,dz$. Then:
+\begin{enumerate}
+  \item \textbf{Basic cap (Rows 76--82):} $\E|W| \le a_0\bigl(1 + \frac{\delta^2}{\sqrt{1-\delta^2}}\bigr) \le \kappa + C_0 \delta^2$ (note \texttt{exact\_quadratic.py} conservatively uses $C = C_0 > \kappa C_0$).
+  \item \textbf{Refined cap (Rows 83--89):} Using Fej\'er cutoff $T = \pi/\delta$ and the certified degree-61 Taylor lower bound on $t \in [0, 4]$ showing $I_3 := h(1) > 3/8$ yields $\E|W| \le a_0\bigl(1 + (\frac{1}{2\sqrt{1-\delta^2}} - \frac{1}{8})\delta^2\bigr)$.
+  \item \textbf{Certified Stein-kernel bootstrap (Rows 90--96):} Each of the $5$ exact rational minorants $p_j(x) = a_j - b_j x + c_j x^2 - d_j x^4$ ($b_j, c_j, d_j \ge 0$) in \texttt{stein\_minorants.json} satisfies $p_j(x) \le h(x)$ on $[0, \infty)$ (proved on $[0, 8]$ by exact Bernstein comparison against the odd degree-181 Taylor lower polynomial integrated on $t \in [0, 5]$, and on $[8, \infty)$ by $c_j \le 128 d_j$, $p_j(8) \le 0$). With $M := \min\bigl(1,\, \kappa(1 + (C_0/2 - 1/8)\bar\delta^2)\bigr)$ and $I := \min\bigl(\frac{3}{4},\, \max(\frac{3}{8},\, \max_j(a_j - b_j M + c_j(1 - \bar\delta^2) - 3 d_j))\bigr)$, we have $\E h(|W_{-i} + z|) \ge I$ and hence $\E|W| \le a_0\bigl(1 + (\frac{1}{2\sqrt{1-\delta^2}} - \frac{I}{3})\delta^2\bigr)$.
+\end{enumerate}
+Applying $w = W_1(g) = \beta^2 + v \le \E|\beta x_1 + Y|$ under the exterior lower floor $W_1(g) \ge 2/5$ (Lemma~\ref{lem:reduction}(3)(b)), \texttt{cap\_constant} sets $w_{\min} := \max(2/5, B_-^2 + V_-)$ and $\bar\delta^2 := B_+^2 / w_{\min}$ (requiring $w_{\min} > B_+^2$) and yields $w^{3/2} \le \kappa w + C\beta^2$, with per-family constants $C = C_0$ (Rows 76--82), $C = \kappa(C_0/2 - 1/8)$ (Rows 83--89), and $C = \kappa(C_0/2 - I/3)$ (Rows 90--96). Linearizing $w^{3/2} \ge \frac{3}{2}s w - \frac{1}{2}s^3$ at the $7$ rational tangency points $s \in \texttt{TS} := (5/8, 7/10, 3/4, 4/5, 17/20, 9/10, 19/20)$ gives $A v + D\beta^2 \le s^3/2$ ($A := \frac{3}{2}s - \kappa > 0$, $D := A - C$) with sign-correct secant/tangent on $\beta^2$. Because Rows~76--96 inherit the $w_{\min} \ge 2/5$ floor, they are valid strictly on $W_1(g) \ge 2/5$ (and hard-banned on the $W_1 \le 2/5$ subcover \texttt{exterior\_w1\_mid\_cover.json}); by contrast, the \texttt{island\_khintchine}, \texttt{refined}, and \texttt{stein97} \emph{exclusions} below are unconditional (the first uses $w_- = B_-^2 + V_-$ directly, while any positive \texttt{refined}/\texttt{stein97} exclusion has $C > 0 \implies D < A$ and therefore automatically forces $B_-^2 + V_- > \min_{s \in \texttt{TS}}\frac{s^3/2}{\frac{3}{2}s - \kappa} > \kappa^2 = 0.636804 > 2/5$, where $w_{\min} = B_-^2 + V_-$).
+\end{lemma}
+\begin{proof}
+Let $s(x) := a_0 \int_0^\infty e^{-xt - t^2/2}\,dt - 1$ for $x \ge 0$, extended oddly to $\R$, solve Stein's equation $s'(x) - x s(x) = |x| - a_0$, and define $g(x) := s'(x) - |x| \in C^2(\R)$, which satisfies $g''(x) = -a_0 h(|x|) < 0$ everywhere.
+\begin{enumerate}
+  \item \emph{Stein decomposition and Peano identity:} By independence of $X_i$ and $W_{-i}$ with $\sum u_i^2 = 1$, averaging over $X_i = \pm 1$ in $\E|W| - a_0 = \sum_i u_i^2 \E\bigl[s'(W) - \frac{X_i}{u_i}s(W)\bigr]$ splits each coordinate into $\mathrm{Term\ I}_i + \mathrm{Term\ II}_i$, where $\mathrm{Term\ I}_i = \frac{|u_i|}{2}\bigl(1 - \frac{W_{-i}^2}{u_i^2}\bigr)_+$ (from $|W_{-i} \pm u_i|$) and second-order Taylor with Peano remainder on $g$ gives $\mathrm{Term\ II}_i = \int_{-|u_i|}^{|u_i|} \frac{u_i^2 - z^2}{4|u_i|} g''(W_{-i} + z)\,dz = -\frac{a_0 u_i^2}{3}\E_z\bigl[h(|W_{-i} + z|)\bigr] \le 0$.
+  \item \emph{Fej\'er majorization and reflection folding:} For Part~1, $\mathrm{Term\ II}_i \le 0$ is dropped; using $K_a(y) := (\frac{\sin(ay)}{ay})^2 \ge 1 - \frac{a^2 y^2}{3}$ with $a = \frac{\pi}{4\delta}$ ($\pi^2 < 48$) gives $(1 - W_{-i}^2/u_i^2)_+ \le K_a(W_{-i})$, whose Fourier transform is supported on $[-2a, 2a] = [-\frac{\pi}{2\delta}, \frac{\pi}{2\delta}]$ where every $\cos(u_j \xi) \le e^{-u_j^2 \xi^2/2}$, yielding $\E[K_a(W_{-i})] \le \frac{2 a_0 \delta}{\sqrt{1 - u_i^2}}$ and $\E|W| - a_0 \le a_0 \frac{\delta}{\sqrt{1 - \delta^2}} S_3 \le a_0 \frac{\delta^2}{\sqrt{1 - \delta^2}}$. For Parts~2--3, doubling the Fej\'er frequency to $a = \frac{\pi}{2\delta}$ ($T := 2a = \pi/\delta$) still satisfies $K_a(y) \ge 1 - \frac{\pi^2}{12}\frac{y^2}{\delta^2} \ge 1 - \frac{y^2}{u_i^2}$ since $\pi^2 < (22/7)^2 < 12$. On $[0, T]$, folding $\xi \mapsto T - \xi$ onto $[0, T/2]$ pairs the triangle weights $(1 - \xi/T) + (\xi/T) = 1$, and for $t := \delta\xi \in [0, \pi/2]$ and $v_j := |u_j|/\delta \in [0, 1]$ we have $(\pi - t)v_j \in [t v_j, \pi - t v_j]$, hence $|\cos((\pi - t)v_j)| \le \cos(t v_j) \le e^{-u_j^2 \xi^2/2}$; integrating against $\frac{2}{T}\int_0^{T/2} e^{-(1-u_i^2)\xi^2/2}\,d\xi$ cuts the bound in half to $\E[K_{\pi/(2\delta)}(W_{-i})] \le \frac{a_0\delta}{\sqrt{1 - u_i^2}}$, so $\sum_i u_i^2 \E[\mathrm{Term\ I}_i] \le \frac{a_0\delta}{2\sqrt{1-\delta^2}} S_3$.
+  \item \emph{Part~2 (Jensen on $h$):} Since $h(x) = \int_0^\infty t^3 e^{-xt - t^2/2}\,dt$ is strictly decreasing and convex on $[0, \infty)$ ($h' < 0, h'' > 0$), Jensen's inequality and $\E|W_{-i} + z| \le \E|W| \le 1$ give $\E[h(|W_{-i} + z|)] \ge h(\E|W_{-i} + z|) \ge h(1) > 3/8$.
+  \item \emph{Part~3 (Stein-kernel bootstrap):} For every deterministic $|z| \le |u_i| \le \bar\delta$, symmetry of $W_{-i}$ gives $\E|W_{-i} + z| = \E[\max(|W_{-i}|, |z|)] \le \E[\max(|W_{-i}|, |u_i|)] = \E|W| \le M$ (by Part~2), $\E[(W_{-i} + z)^2] = 1 - u_i^2 + z^2 \ge 1 - \bar\delta^2$, and $\E[(W_{-i} + z)^4] = \E[W_{-i}^4] + 6z^2\E[W_{-i}^2] + z^4 \le 3(1 - u_i^2)^2 + 6 u_i^2(1 - u_i^2) + u_i^4 = 3 - 2 u_i^4 \le 3$. Averaging over $z$ yields $\E[h(|W_{-i} + z|)] \ge \E[p_j(|W_{-i} + z|)] \ge a_j - b_j M + c_j(1 - \bar\delta^2) - 3 d_j$ for every $j$, hence $\ge I$.
+  \item \emph{$S_3$-maximization:} Combining Steps~2--4 gives $\E|W| - a_0 \le a_0\bigl(\frac{\delta}{2\sqrt{1-\delta^2}} S_3 - \frac{I}{3} S_4\bigr)$. By Cauchy--Schwarz, $S_4 \ge S_3^2$ (since $\sum u_i^2 = 1$). Because $\frac{d}{dS_3}\bigl(\frac{\delta}{2\sqrt{1-\delta^2}} S_3 - \frac{I}{3} S_3^2\bigr) \ge \delta\bigl(\frac{1}{2} - \frac{2I}{3}\bigr) \ge 0$ on $S_3 \in [0, \delta]$ whenever $I \le 3/4$, the maximum is attained at $S_3 = \delta$, proving Parts~2 and~3. \qedhere
+\end{enumerate}
+\end{proof}
+
+\subsection{Twelve Source Moment Intervals, Univariate Bernstein $U_{r_0} - U_r$ Corrections, and Five Non-Fourier Exclusions}
+To evaluate the upper-anchor dual $U_{r_0}$ on an actual-$r$ law ($r \in [r_-, r_+]$, $r_0 \ge r_+$), \texttt{exact\_coupled.py}, \texttt{exact\_full.py}, and \texttt{exact\_advanced.py} expand $U_{r_0} - U_r$ symbolically as a linear combination (with polynomial coefficients in $r$ of degree $\le 10$) of $12$ source/noise moments enclosed outward in exact rational \texttt{isqrt} arithmetic (with $v_t := \min(V_+, 1 - B_-)$, $e_t := \max(0, 1 - B_- - V_-)$, and $m_{4,-} := \max(V_-^2, 3 V_-^2 - 2 B_+^2 V_+)$):
+\begin{align*}
+  &1 \in [1, 1], \qquad \beta \in [B_-, B_+], \qquad v \in [V_-, V_+], \\
+  &\E b^2 \in [B_-^2,\, B_+^2 + r_+^2 B_+(1-B_+)], \qquad \E db \in [B_-^2,\, B_+^2 + r_+ B_+(1-B_+)], \\
+  &\E ca \in [r_- V_-,\, r_+ v_t + r_+^2(1 - B_- - v_t)], \qquad \E Y^4 \in [m_{4,-},\, 3V_+^2], \\
+  &\E Y^6 \in [\max(V_-^3, 15V_-^3 - 30 B_+^2 V_+^2),\, 15 V_+^3], \qquad \E dY^2 \in [0,\, V_+\min(1, \sqrt{3 B_+})], \\
+  &\E dY^4 \in [0,\, V_+^2\min(3, \sqrt{105 B_+})], \qquad \E cY^5 \in [-\sqrt{45 V_+^5},\, \sqrt{45 V_+^5}], \\
+  &\E cY^3 \in \bigl[\max(-\sqrt{3V_+^3},\, m_{4,-} - \sqrt{6 e_t V_+^3}),\; \min(\sqrt{3V_+^3},\, 3V_+^2 + \sqrt{6 e_t V_+^3})\bigr].
+\end{align*}
+Here $|\E[cY^3]| \le \E[|Y|^3] \le \sqrt{\E[Y^2]\E[Y^4]} \le \sqrt{3 V_+^3}$ and $|\E[cY^5]| \le \E[|Y|^5] \le \sqrt{\E[Y^4]\E[Y^6]} \le \sqrt{45 V_+^5}$ use $|c| \le 1$, while $|\E[cY^3] - \E[Y^4]| = |\E[(c - Y)(Y^3)^{=3}]| \le \|c - Y\|_2 \|(Y^3)^{=3}\|_2 \le \sqrt{6 e_t V_+^3}$ uses Fourier orthogonality of $c - Y$ to degree-$1$ functions together with $\|(Y^3)^{=3}\|_2^2 = 36 e_3(a^2) \le 6 v^3$. Converting the scalar bound minus $F_9(r)$ and each moment coefficient to a common degree-10 univariate Bernstein basis on $[r_-, r_+]$ and replacing each coefficient $z_k$ by $\max(z_k L, z_k U)$ yields a rigorous rational upper bound on $\sup_{r \in [r_-, r_+]} (\E U_{r_0} - F_9(r))$.
+
+Finally, the five non-Fourier exact rational box exclusions checked by \texttt{exact\_q9.verify} are:
+(1) \texttt{w1\_range}: $B_+^2 + V_+ < 2/5$ or $B_-^2 + V_- > 29/32$ (Lemma~\ref{lem:reduction}(3));
+(2) \texttt{source\_parseval}: $B_- + V_- > 1$ (violating $\beta + v \le 1$);
+(3) \texttt{island\_khintchine}: $w_- := B_-^2 + V_- > B_+^2$ and $\sqrt{w_-} > \frac{399}{500}\bigl(1 + \frac{B_+^2}{\sqrt{w_-(w_- - B_+^2)}}\bigr)$ (Lemma~\ref{lem:app_refined_stein}(1));
+(4) \texttt{refined} and (5) \texttt{stein97}: existence of $s \in \texttt{TS}$ with $A V_- + D(B_-^2 \1_{D \ge 0} + B_+^2 \1_{D < 0}) > s^3/2$ under Lemma~\ref{lem:app_refined_stein}(2)--(3).
+
+\section{Formulas and Proofs for the Five Certified Fourier Engines (\texttt{exact\_fourier\_w1d.py})}\label{app:fourier_engines}
+
+For each normalized fiber sum $W_\pm = L_\pm / \sqrt{w_\pm}$ ($\sum u_i^2 = 1$, $\max |u_i| \le \delta$, $\sum u_i^4 = S_4 / w_\pm^2$, with interval endpoints $w_\pm \in [w_{\mathrm{lo}}, w_{\mathrm{hi}}]$), \texttt{exact\_fourier\_w1d.py} evaluates $I_{\cos}(u; s)/u^4 = \frac{2}{\pi}\int_{\pi/2}^\infty \tau^{-2}\,u^{-1}\exp(-A(\tau)/u^2)\,d\tau$ where $A(\tau) := \frac{s^2\tau^2}{2} - \log|\cos\tau|$ (substituting $\tau = u t$). Because $\frac{d}{du}(u^{-1} e^{-A/u^2}) = u^{-4}(2A - u^2)e^{-A/u^2} \ge 0$ for $u^2 \le 2A$, and on each lobe $\tau = k\pi + z$ ($k \ge 1, |z| < \pi/2$) the bound $-\log|\cos\tau| \ge z^2/2$ yields $2A(\tau) \ge s^2(k\pi + z)^2 + z^2 \ge \frac{s^2\pi^2}{1+s^2} =: u_{\mathrm{mono}}^2$ (minimized at $k = 1$, $z = -\frac{s^2\pi}{1+s^2}$), $u \mapsto I_{\cos}(u; s)/u^4$ is strictly increasing on $(0, u_{\mathrm{mono}}]$, allowing \texttt{I\_cos\_div\_u4\_interval\_arb} to evaluate directly at the upper endpoint $u_h$ whenever $u_h \le u_{\mathrm{mono}}$. Built atop this primitive, \texttt{exact\_fourier\_w1d.py} implements five exact zero-float \texttt{flint.arb} engines:
+\begin{enumerate}
+  \item \textbf{\texttt{SPLIT} (\texttt{verify\_split\_witness\_arb}):} Writing $g(u; s) := \frac{I_{\mathrm{body}}(u; s) + I_{\cos}(u; s)}{u^4}$, let $u_B := B_+/\sqrt{w_{\mathrm{lo}}}$ separate coordinates with $|u_i| \le u_B$ from coordinates with $|u_i| \in (u_B, \delta]$ (which can only arise from $a_j \pm \widehat d(j) > B_+$, contributing to the side-specific excess budget $x_\pm := \sum_{j=2}^n (a_j \pm \widehat d(j) - B_+)_+^2$ satisfying $x_+ + x_- \le W_1(d)$ via $(|u_i| - u_B)^2 w \le (a_j \pm \widehat d(j) - B_+)_+^2$). For any multiplier $\gamma \ge 1$ and $M_{\mathrm{eff}} := \gamma M_{\mathrm{free}}(u_B, s)$, certifying $E_2 := \sup_{u \in (u_B, \delta]} \frac{(g(u; s) - M_{\mathrm{eff}})_+ u^4}{(u - u_B)^2}$ over $8$ exact \texttt{arb} panels yields $\sum_i (I_{\mathrm{body}} + I_{\cos})(u_i; s) \le M_{\mathrm{eff}} \frac{S_4}{w^2} + \frac{E_2}{w} x_\pm$, giving $S_4(\tilde F_\pm) \ge \frac{w^{5/2} - (a_0 + A)w^2}{M_{\mathrm{eff}}} - \frac{w_{\mathrm{hi}} E_2}{M_{\mathrm{eff}}} x_\pm$ (so summing both sides incurs at most $-\max(e_+, e_-)\,W_1(d)$ rather than $-(e_+ + e_-)\,W_1(d)$).
+  \item \textbf{$m$-\texttt{BIG} (\texttt{verify\_mbig\_witness\_arb}):} For $m \in \{1, 2\}$, sort the $m$ largest coordinates by magnitude $|u_{(1)}|, \dots, |u_{(m)}|$ of $W_\pm$ (keeping the remaining small coordinates $S_{\mathrm{sm}}$ with variance $w_{\mathrm{sm}} = 1 - v_{\mathrm{big}} \ge w_{\mathrm{sm,lo}} > 0$), where $v_{\mathrm{big}} \le \min(4 m B_+^2, (\sqrt{m} B_+ + \sqrt{x_s})^2)/w$ and $h := |u_{(m+1)}| \le \min(2B_+, B_+ + \sqrt{x_s/(m+1)})/\sqrt{w}$ (with side-specific excess budgets $x_\pm := \sum_{j=2}^n (a_j \pm \widehat d(j) - B_+)_+^2$ satisfying $x_+ + x_- \le W_1(d)$ partitioned over exact rational slices). In the Fourier identity of Theorem~\ref{thm:fourier_khintchine} split at $T_1 := \pi/(2\delta)$, the body $[0, T_1]$ retains all $n$ coordinates via $M_{\mathrm{body}}(\delta, s)$, while on the tail $[T_1, \infty)$ we drop the $\le m$ largest cosine factors via $|\prod_{i=1}^n \cos(u_i t)| \le \prod_{i \in S_{\mathrm{sm}}} |\cos(u_i t)|$ and apply weighted AM--GM with weights $u_i^2 / w_{\mathrm{sm}}$ on $S_{\mathrm{sm}}$; splitting each $i \in S_{\mathrm{sm}}$ at $\pi/(2|u_i|) \ge T_1$ replaces one copy of $I_{\exp}(T_1, \sigma^2)$ in $A$ by $I_{\exp}(T_1, w_{\mathrm{sm,lo}} + s^2)$ (so $A = a_0(\sigma - 1) + I_{\exp}(T_1, \sigma^2) + I_{\exp}(T_1, w_{\mathrm{sm,lo}} + s^2)$) and leaves per-coordinate tail terms $u_i^4 Q(w_{\mathrm{sm}}; u_i, s)$, where
+  \[
+    Q(w_{\mathrm{sm}}; u_i, s) := \frac{2}{\pi w_{\mathrm{sm}} u_i^2}\int_{\pi/(2|u_i|)}^\infty e^{-s^2 t^2 / 2} \frac{|\cos(u_i t)|^{w_{\mathrm{sm}} / u_i^2}}{t^2}\,dt.
+  \]
+  Because both $1/w_{\mathrm{sm}}$ and $|\cos(u_i t)|^{w_{\mathrm{sm}}/u_i^2}$ are pointwise nonincreasing in $w_{\mathrm{sm}} > 0$ (as $|\cos| \in [0, 1]$), $Q(w_{\mathrm{sm}}; u_i, s) \le Q(w_{\mathrm{sm,lo}}; u_i, s)$ holds \emph{before} rescaling; substituting $\tilde t := \sqrt{w_{\mathrm{sm,lo}}}\,t$ afterward yields $w_{\mathrm{sm,lo}}^{-3/2} I_{\cos}(\hat u_i; s') / \hat u_i^4$ with $\hat u_i := u_i / \sqrt{w_{\mathrm{sm,lo}}} \le h_{\mathrm{eff}} := h / \sqrt{w_{\mathrm{sm,lo}}}$ and rescaled smoothing $s' := s / \sqrt{w_{\mathrm{sm,lo}}}$.
+  \item \textbf{\texttt{NEW\_c} boxcar-averaged Neyman--Pearson (\texttt{verify\_direct\_c\_witness\_arb}, \texttt{certify\_direct\_c\_tilted\_arb}):} For $0 \le a < b$ and $\psi_{a,b}(w) := \frac{1}{b-a}\int_a^b (|w| - m)_+\,dm$, Neyman--Pearson on the ternary function $c$ ($\E|c| = 1 - \beta$) gives $\sqrt{v} = \E[c \frac{Y}{\sqrt{v}}] \le \frac{a+b}{2}(1 - \beta) + \E[\psi_{a,b}(\frac{Y}{\sqrt{v}})]$. Smoothing with $sZ$ yields the exact Gaussian expectation $\E[\psi_{a,b}(\sigma Z)] = \frac{\tilde F(b) - \tilde F(a)}{b - a}$ ($\tilde F(m) = \sigma m\varphi(m/\sigma) - (m^2 + \sigma^2)\Phi(-m/\sigma)$) and Fourier kernel $K_{a,b}(t) = \frac{\cos(\mu t)\operatorname{sinc}(ht)}{t^2}$ (using unnormalized $\operatorname{sinc}(z) := \frac{\sin z}{z}$, $\mu = \frac{a+b}{2}$, $h = \frac{b-a}{2}$), which satisfies $|K_{a,b}(t)| \le \min(t^{-2}, \frac{2}{(b-a)t^3})$ and produces a direct $2S_4(c)$ lower bound and 2D tangent $(d_0^{\mathrm{dir}}, g_B^{\mathrm{dir}}, g_V^{\mathrm{dir}})$ independent of $W_1(d)$ (completely avoiding the $2\beta^4$ padding of $\tilde F_\pm$).
+  \item \textbf{Convex-tangent pairs on $f(u) := u^{5/2} - c_A u^2$ (\texttt{verify\_split\_convex\_pair\_arb}):} Assuming without loss of generality $\Delta \ge 0$ (by $\pm$-symmetry of $(\tilde F_+, \tilde F_-)$), let $0 \le D_0 \le D_1$, $w \in [w_{\mathrm{lo}}, w_{\mathrm{hi}}]$, and $u_{\mathrm{lo}} := w_{\mathrm{lo}} - D_1 > 1/4$. On $[u_{\mathrm{lo}}, 1]$ where $f''(u) = \frac{15}{4}\sqrt{u} - 2 c_A \ge 0$ and $f'(w_{\mathrm{lo}} + D_0) + f'(w_{\mathrm{lo}} - D_0) \ge 0$, convexity in both $w$ and $\Delta$ (since $\Delta \mapsto f(w + \Delta) + f(w - \Delta)$ is even and convex, hence nondecreasing on $\Delta \ge 0$) proves simultaneously for all $w \ge w_{\mathrm{lo}}$ and $\Delta \in [D_0, D_1]$:
+  \[
+    f(w + \Delta) + f(w - \Delta) \ge f(w_{\mathrm{lo}} + D_0) + f(w_{\mathrm{lo}} - D_0) + \bigl(f'(w_{\mathrm{lo}} + D_0) + f'(w_{\mathrm{lo}} - D_0)\bigr)(w - w_{\mathrm{lo}}),
+  \]
+  eliminating both rectangular $\Delta$-boxing and $w$-wrapping error.
+  \item \textbf{5-vertex polygon maximization, exact rational 2D plane fitting, $\tilde x_V$ cancellation, and $\tilde F(S)$ secant inversion:} Writing $\tilde x := W_1(d) + \Delta w_0$ with $\Delta w_0 := (\beta^2 + v) - (B_-^2 + V_-) \in [0, \Delta w_{0,\max}]$ and partitioning $\tilde x \in [x_a, x_b]$, every affine objective $c_0 + c_{\tilde x}(\tilde x - x_a) + c_{\Delta w}\,\Delta w_0$ over the exact rational polygon $P = \{(\tilde x, \Delta w_0) : x_a \le \tilde x \le x_b,\; 0 \le \Delta w_0 \le \min(\Delta w_{0,\max}, \tilde x)\}$ achieves its maximum at its at most $5$ exact vertices $(x_a, 0), (x_b, 0), (x_a, \min(x_a, \Delta w_{0,\max})), (x_b, \min(x_b, \Delta w_{0,\max}))$, and (when $x_a < \Delta w_{0,\max} < x_b$) $(\Delta w_{0,\max}, \Delta w_{0,\max})$ (\texttt{\_poly\_max\_linear\_arb}). Choosing local tilt $g_{\mathrm{loc}} = m + 1$ cancels the linear $W_1(d)$ slack in $m W_1(d) - 2 S_4(c) + g_{\mathrm{loc}} \Delta w_0$; analogously, in the Mode~4 fiber-coupled engine, defining $\tilde x_V := W_1(d) + (v - V_-)$ absorbs the $2 B_+^2(v - V_-)$ variance shift into the fiber-coupling coefficient $c_{\mathrm{oth}} \ge 12 B_+^2$ over the same 5-vertex polygon. Across surviving adaptive up-to-$2 \times 2$ sub-cells $[b_i, b_{i+1}] \times [v_j, v_{j+1}]$ of $B \times V$ (\texttt{\_subcell\_grid\_dims}), \texttt{\_fit\_2d\_plane\_exact\_q} computes an exact rational uniform 2D affine upper bound $F(\beta, v) + g_B(\beta - B_-) + g_V(v - V_-) \le U(g_B, g_V) := \max_{i,j} \min_{\text{loc}} \bigl(U_{\mathrm{loc}} + g_B(b_i - B_-) + g_V(v_j - V_-) + (g_B - g_{B,\mathrm{loc}})_+(b_{i+1}-b_i) + (g_V - g_{V,\mathrm{loc}})_+(v_{j+1}-v_j)\bigr)$. Finally, in Mode~4 (\texttt{\_certify\_s4\_section\_convex\_params\_arb}), inverting the exact upper envelope $F_{\mathrm{cap}}(S) = M_{\mathrm{body}} S + I_{\exp} + \sum_j c_j \min(1, e^{\lambda_j S + H_j})$ via 10-step \texttt{arb} bisection finds $S_0$ with $F_{\mathrm{cap}}(S_0) < \mathrm{lhs}_{\min}$, replaces capped terms ($\lambda_j S_0 + H_j \ge 0$) by constants $c_j$ and remaining terms by convex exponentials $c_j e^{\lambda_j S + H_j}$ to form a convex majorant $\tilde F(S) \ge F_{\mathrm{cap}}(S)$, and certifies a valid secant slope $C_{\mathrm{sec}}$ on $[S_0, S_1]$ (with rigorous endpoint post-check $F_0 + C_{\mathrm{sec}}(S_1 - S_0) \ge \mathrm{lhs}_{\max}$ whenever $S_1 < S_{\mathrm{cap}}$), yielding the exact 2D affine lower bound on $v^2 S = S_4$.
+\end{enumerate}
+
+\section{Section 3 Analytic Proofs: $\tilde A, \tilde B, \tilde C$, Global Hessian Tail, Sheppard--Borell, and Sound 2nd-Order $U_{b,1}$ Solver}\label{app:ell}
+
+\subsection{Variable-Correlation Hessian Coefficients $\tilde A, \tilde B, \tilde C$ and Global Tail Proof}
+Let $x = \Phi^{-1}(a)$, $y = \Phi^{-1}(b)$, $u = x + y$, $\tilde v = x - y$, $R := \sqrt{a_u u^2 + a_v \tilde v^2 + d^2}$, $s := R - d$, and $\rho(x, y) = r_0 + \delta e^{-s}$ ($\delta := r_1 - r_0 > 0$). By Plackett's identity $\partial_\rho \Lambda_{-\rho}^{\mathrm{Gauss}}(a, b) = -\phi_2(x, y; -\rho)$ (where the bivariate standard normal density $\phi_2(x, y; -\rho) = \frac{1}{2\pi\sqrt{1-\rho^2}}\exp(-\frac{x^2 + 2\rho xy + y^2}{2(1-\rho^2)})$ already includes $1/\sqrt{1-\rho^2}$) and chain rule ($dx/da = 1/\phi(x)$, $dy/db = 1/\phi(y)$), direct differentiation of $F(a, b) = \Lambda_{-\rho(x, y)}^{\mathrm{Gauss}}(a, b)$ gives the exact identities (matching \texttt{hess\_ell\_int} in \texttt{certify\_phi\_ell\_global.py} verbatim):
+\[
+  F_{aa} = \frac{\phi_2(x, y; -\rho)}{\phi(x)^2}\,\tilde A, \qquad
+  F_{bb} = \frac{\phi_2(x, y; -\rho)}{\phi(y)^2}\,\tilde B, \qquad
+  F_{ab} = \frac{\phi_2(x, y; -\rho)}{\phi(x)\phi(y)}\,\tilde C,
+\]
+where with $s_2 := 1 - \rho^2$, $x_p := \frac{x + \rho y}{s_2}$, $y_p := \frac{y + \rho x}{s_2}$, $K := \frac{\rho s_2 - \rho(x^2 + y^2) - (1 + \rho^2) xy}{s_2^2}$, and $s_x = \frac{a_u u + a_v \tilde v}{R}$, $s_y = \frac{a_u u - a_v \tilde v}{R}$, $s_{xx} = \frac{4 a_u a_v y^2 + (a_u + a_v) d^2}{R^3}$, $s_{yy} = \frac{4 a_u a_v x^2 + (a_u + a_v) d^2}{R^3}$, $s_{xy} = \frac{-4 a_u a_v xy + (a_u - a_v) d^2}{R^3}$:
+\begin{align*}
+  \tilde A &:= r_0 + \delta e^{-s}\bigl(1 - (2 x_p - x) s_x - (s_x^2 - s_{xx}) - K\,\delta e^{-s} s_x^2\bigr), \\
+  \tilde B &:= r_0 + \delta e^{-s}\bigl(1 - (2 y_p - y) s_y - (s_y^2 - s_{yy}) - K\,\delta e^{-s} s_y^2\bigr), \\
+  \tilde C &:= 1 + \delta e^{-s}\bigl(-x_p s_y - y_p s_x - (s_x s_y - s_{xy}) - K\,\delta e^{-s} s_x s_y\bigr).
+\end{align*}
+Set $a_+ := a_u + a_v$, $a_- := a_u - a_v$, $a_{\min} := \min(a_u, a_v)$, and $s_{\min}^2 := 1 - r_1^2$ (so $s_2 = 1 - \rho^2 \in [s_{\min}^2, 1]$). By Cauchy--Schwarz, $(a_u u \pm a_v \tilde v)^2 \le a_+(a_u u^2 + a_v \tilde v^2) \le a_+ R^2$, giving $|s_x|, |s_y| \le \sqrt{a_+}$ and $s_x^2, s_y^2, |s_x s_y| \le a_+$. Likewise $x^2 + y^2 = \frac{u^2 + \tilde v^2}{2} \le \frac{R^2}{2 a_{\min}}$, so $|x|, |y| \le \frac{R}{\sqrt{2 a_{\min}}}$ and $|xy| \le \frac{x^2 + y^2}{2} \le \frac{R^2}{4 a_{\min}}$ by AM--GM. For the second derivatives, the identity $a_+ R^2 - (4 a_u a_v y^2 + a_+ d^2) = (a_+ x + a_- y)^2 \ge 0$ (and $x \leftrightarrow y$) yields $0 < s_{xx}, s_{yy} \le a_+/R$, while $4 a_u a_v |xy| \le a_u a_v(u^2 + \tilde v^2) \le a_+(a_u u^2 + a_v \tilde v^2)$ yields $|s_{xy}| \le S_2(R) := (|a_-| + a_+)/R$. Consequently $|x_p|, |y_p| \le \frac{(1+r_1)R}{\sqrt{2 a_{\min}}\,s_{\min}^2}$ and $|K| \le s_{\min}^{-4}\bigl(r_1 + \frac{2 r_1 + 1 + r_1^2}{4 a_{\min}} R^2\bigr)$. Since $s = R - d$ and both $R \mapsto R e^{-(R-d)}$ and $R \mapsto R^2 e^{-2(R-d)}$ are strictly decreasing on $R \ge 1$, for all $R \ge R_0 \ge 2$ ($R_0 > d$) writing $E_0 := e^{-(R_0 - d)}$ and $S_2 := (|a_-| + a_+)/R_0$ gives the explicit closed-form tail bounds (\texttt{verify\_ell\_global\_hess}):
+\begin{align*}
+  T_1 &:= \frac{2(1+r_1)\delta\sqrt{a_+}}{\sqrt{2 a_{\min}}\,s_{\min}^2} R_0 E_0, &
+  T_2 &:= \frac{\delta^2 a_+}{s_{\min}^4}\!\left(r_1 + \frac{2 r_1 + 1 + r_1^2}{4 a_{\min}} R_0^2\right) E_0^2, \\
+  T_3 &:= \delta a_+\!\left(1 + \frac{1}{R_0}\right) E_0, &
+  T_{3c} &:= \delta(a_+ + S_2) E_0, \qquad
+  T_4 := \frac{\delta\sqrt{a_+}}{\sqrt{2 a_{\min}}} R_0 E_0.
+\end{align*}
+Dropping the positive leading term $+\delta e^{-s} > 0$ in $\tilde A, \tilde B$ yields $\tilde A, \tilde B \ge \tilde A_{\mathrm{tail}} := r_0 - (T_1 + T_2 + T_3 + T_4)$ and $\tilde C \in [\tilde C_{\mathrm{lo}}, \tilde C_{\mathrm{hi}}] := [1 - (T_1 + T_2 + T_{3c}),\, 1 + (T_1 + T_2 + T_{3c})]$. Certifying $\tilde A_{\mathrm{tail}} > 0$, $\tilde C_{\mathrm{lo}} > 0$, and $\tilde A_{\mathrm{tail}}^2 > r^2 \tilde C_{\mathrm{hi}}^2$ proves strict Hessian positivity on $R \ge R_0$, while the compact quarter-domain $\{x \le y,\, x + y \le 0,\, R \le R_0\}$ is certified by exact 2D \texttt{flint.arb} quadtree subdivision.
+
+\subsection{Sheppard--Borell Sufficiency for $r_{\mathrm{SB}} \ge \sin(\pi r / 2)$}
+We prove directly from Borell's Gaussian noise stability theorem~\cite{Borell85} that for every $\gamma \in [\sin(\frac{\pi r}{2}), 1)$, $\Delta_r \Lambda_{-\gamma}^{\mathrm{Gauss}}(a, b; h, k) \ge 0$ holds globally on $[0, 1]^4$ in two steps:
+\begin{enumerate}
+  \item \emph{Exact Sheppard threshold $r' := \frac{2}{\pi}\arcsin\gamma \in [r, 1)$:} Let $((G_1, U_1), (G_2, U_2))$ be a $+\gamma$-correlated pair of standard Gaussian vectors in $\R^2$ (independent coordinates, $\operatorname{Corr}(G_1, G_2) = \operatorname{Corr}(U_1, U_2) = +\gamma$). By Sheppard's formula, $(X, Y) := (\operatorname{sgn}(G_1), \operatorname{sgn}(G_2))$ is $r'$-correlated uniform on $\{-1, 1\}^2$. For any $a_\pm := a \pm h,\, b_\pm := b \pm k \in [0, 1]$, define the Gaussian-space indicators $A(G_1, U_1) := \1_{\{U_1 \le \Phi^{-1}(a_{\operatorname{sgn}(G_1)})\}}$ and $B(G_2, U_2) := \1_{\{-U_2 \le \Phi^{-1}(b_{\operatorname{sgn}(G_2)})\}}$ of measures $a$ and $b$. Conditioning on $(G_1, G_2)$ with $\operatorname{Corr}(U_1, -U_2) = -\gamma$ gives $\E_{(X, Y)\sim r'}[\Lambda_{-\gamma}^{\mathrm{Gauss}}(a_X, b_Y)] = \E[A B] = a - \E[A(1 - B)] \ge a - \Lambda_{+\gamma}^{\mathrm{Gauss}}(a, 1 - b) = \Lambda_{-\gamma}^{\mathrm{Gauss}}(a, b)$ by~\cite{Borell85}, proving $\Delta_{r'} \Lambda_{-\gamma}^{\mathrm{Gauss}} \ge 0$ on $[0, 1]^4$.
+  \item \emph{Outward-rounding transfer from $r' \ge r$ down to $r$:} For $h \ge 0$ and $l := |k| \ge 0$, strict supermodularity ($\partial_{ab}\Lambda_{-\gamma}^{\mathrm{Gauss}} > 0$) gives $D := \Lambda_{-\gamma}(a+h, b+l) + \Lambda_{-\gamma}(a-h, b-l) - \Lambda_{-\gamma}(a+h, b-l) - \Lambda_{-\gamma}(a-h, b+l) \ge 0$. Consequently,
+  \[
+    \Delta_r \Lambda_{-\gamma}(h, +l)
+    = \Delta_r \Lambda_{-\gamma}(h, -l) + \frac{r}{2} D
+    \ge \Delta_r \Lambda_{-\gamma}(h, -l)
+    = \Delta_{r'} \Lambda_{-\gamma}(h, -l) + \frac{r' - r}{4} D \ge 0.
+  \]
+\end{enumerate}
+Choosing $r_{\mathrm{SB}} \in (r_1, 1)$ by 20-bit outward dyadic rounding of $\sin(\pi r / 2)$ therefore guarantees $\Delta_r \Lambda_{-r_{\mathrm{SB}}}^{\mathrm{Gauss}} \ge 0$ globally on $[0, 1]^4$.
+
+\subsection{Proof of the Sound 2nd-Order Separately-Convex and Supermodular $U_{b,1}$ Solver}
+Let $\Psi : [0, 1]^2 \to [0, 1]$ be any function that is (i) separately (coordinatewise) convex in $a$ and in $\alpha$, and (ii) supermodular ($\Psi(a', \alpha') - \Psi(a', \alpha) - \Psi(a, \alpha') + \Psi(a, \alpha) \ge 0$ for all $a' \ge a, \alpha' \ge \alpha$). Both branches of $\tilde\Phi_r = \max(\widehat\Phi - \varepsilon,\, \Lambda_{-r_{\mathrm{SB}}}^{\mathrm{Gauss}})$ satisfy (i) and (ii) globally on $[0, 1]^2$: for $F$ this is proved by $\tilde A > 0, \tilde B > 0, \tilde C > 0$ everywhere on $\R^2$; for $\max(0, a + \alpha - 1)$ and $\Lambda_{-r_{\mathrm{SB}}}^{\mathrm{Gauss}}$ it is immediate.
+
+\begin{lemma}[Corner Supporting Planes without 2D Joint Convexity]
+If $\Psi$ satisfies (i) and (ii), then on every rectangle $[a_0, a_1] \times [\alpha_l, \alpha_h] \subseteq [0, 1]^2$,
+\begin{align*}
+  \Psi(a, \alpha) &\ge \Psi(a_0, \alpha_l) + \Psi_a^+(a_0, \alpha_l)(a - a_0) + \Psi_\alpha^+(a_0, \alpha_l)(\alpha - \alpha_l), \\
+  \Psi(a, \alpha) &\ge \Psi(a_1, \alpha_h) - \Psi_a^-(a_1, \alpha_h)(a_1 - a) - \Psi_\alpha^-(a_1, \alpha_h)(\alpha_h - \alpha).
+\end{align*}
+\end{lemma}
+\begin{proof}
+For the lower-left plane, supermodularity gives $\Psi(a, \alpha) - \Psi(a_0, \alpha_l) \ge (\Psi(a, \alpha_l) - \Psi(a_0, \alpha_l)) + (\Psi(a_0, \alpha) - \Psi(a_0, \alpha_l))$, and separate convexity gives $\Psi(a, \alpha_l) - \Psi(a_0, \alpha_l) \ge \Psi_a^+(a_0, \alpha_l)(a - a_0)$ and $\Psi(a_0, \alpha) - \Psi(a_0, \alpha_l) \ge \Psi_\alpha^+(a_0, \alpha_l)(\alpha - \alpha_l)$. For the upper-right plane, supermodularity gives $\Psi(a_1, \alpha_h) - \Psi(a, \alpha) \le (\Psi(a_1, \alpha_h) - \Psi(a, \alpha_h)) + (\Psi(a_1, \alpha_h) - \Psi(a_1, \alpha))$, and separate convexity upper-bounds each right-hand difference by $\Psi_a^-(a_1, \alpha_h)(a_1 - a)$ and $\Psi_\alpha^-(a_1, \alpha_h)(\alpha_h - \alpha)$.
+\end{proof}
+
+Each branch of $U_{b,1}(\tau; \beta)$ has the form $G(\beta, \alpha) = \frac{1-\tau}{2}\alpha - w_a \tilde\Phi_r(\frac{1+\beta}{2}, \alpha) - w_b \tilde\Phi_r(\frac{1-\beta}{2}, \alpha)$ with $w_a, w_b > 0$. On any box $[b_0, b_1] \times [\alpha_l, \alpha_h]$, applying the lemma to each active piece ($\widehat\Phi - \varepsilon$ or $\Lambda_{-r_{\mathrm{SB}}}^{\mathrm{Gauss}}$) at $(\frac{1+b_0}{2}, \alpha_l)$, $(\frac{1-b_1}{2}, \alpha_l)$ yields four affine upper bounds $A_L(\beta, \alpha) \ge G(\beta, \alpha)$, and at $(\frac{1+b_1}{2}, \alpha_h)$, $(\frac{1-b_0}{2}, \alpha_h)$ yields four affine upper bounds $A_H(\beta, \alpha) \ge G(\beta, \alpha)$. For any exact point-\texttt{arb} weight $\lambda \in (0, 1)$, the convex combination $(1 - \lambda)A_L + \lambda A_H$ is an exact affine upper bound on $G$ over $[b_0, b_1] \times [\alpha_l, \alpha_h]$, maximized at the four corners; choosing $\lambda$ to cancel the $\alpha$-slope (when $q_L > 0 > q_H$) or the $\beta$-slope (when $p_L p_H < 0$) eliminates first-order error, giving 2nd-order $O(\Delta b^2 + \Delta b\,\Delta\alpha + \Delta\alpha^2)$ convergence in \texttt{certify\_U\_b1\_ell\_arb} without ever assuming 2D joint convexity.
+
+\begin{thebibliography}{9}
+\bibitem{Yu24}
+L.~Yu, \emph{Local Optimality of Dictator Functions with Applications to Courtade--Kumar and Li--M\'edard Conjectures}, arXiv:2410.10147, 2024 (to appear in Ann.\ Appl.\ Probab.).
+
+\bibitem{Bonami70}
+A.~Bonami, \emph{\'Etude des coefficients de Fourier des fonctions de $L^p(G)$}, Ann.\ Inst.\ Fourier (Grenoble) \textbf{20} (1970), no.~2, 335--402.
+
+\bibitem{Beckner75}
+W.~Beckner, \emph{Inequalities in Fourier analysis}, Ann.\ of Math.\ (2) \textbf{102} (1975), no.~1, 159--182.
+
+\bibitem{Borell82}
+C.~Borell, \emph{Positivity improving operators and hypercontractivity}, Math.\ Z.\ \textbf{180} (1982), no.~2, 225--234.
+
+\bibitem{Borell85}
+C.~Borell, \emph{Geometric bounds on the Ornstein--Uhlenbeck velocity process}, Z.\ Wahrsch.\ Verw.\ Gebiete \textbf{70} (1985), no.~1, 1--13.
+
+\bibitem{Eaton70}
+M.~L.~Eaton, \emph{A note on symmetric Bernoulli random variables}, Ann.\ Math.\ Statist.\ \textbf{41} (1970), no.~4, 1223--1226.
+
+\bibitem{Pinelis94}
+I.~Pinelis, \emph{Extremal probabilistic problems and Hotelling's $T^2$ test under a symmetry condition}, Ann.\ Statist.\ \textbf{22} (1994), no.~1, 357--368.
+
+\bibitem{CGJMNW26}
+Z.~Chen, A.~Gohari, A.~Javanmard, H.~Lin, V.~Mirrokni, C.~Nair, and D.~P.~Woodruff, \emph{A Proof of the Most Informative Boolean Function Conjecture} (formally verified in Lean~4), arXiv:2609.24931, 2026.
+\end{thebibliography}
+
+\end{document}

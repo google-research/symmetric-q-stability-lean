@@ -1,0 +1,215 @@
+/-
+Copyright 2026 Google LLC
+SPDX-License-Identifier: Apache-2.0
+-/
+import YuQ9.Ell.SOSChannelEval
+import YuQ9.Cert.LeafPolyBridgeEval
+import YuQ9.Interior.SmoothBridgeEval
+
+/-!
+# `YuQ9.Interior.LorenzAdapterEval`: Pure-`Init` 1D SOS Channel Summary & Lorenz Discharge Checker
+
+Pure Lean 4 computational kernel (`Init` + `SOSChannelEval` + `LeafPolyBridgeEval` +
+`SmoothBridgeEval` ONLY — **ZERO Mathlib imports**) bridging certified 1D SOS channel
+bounds (`SOSChannelEval.checkU1DEnv`) from `YuQ9.Ell.InteriorAnchorsEnds` to:
+1. **Pointwise Lorenz cut validity** (`checkLeafLorenzPointwise` / `checkShardLorenzPointwise`),
+2. **Leaf-sum Lorenz validity** (`checkLeafLorenzSum` / `checkSmoothShardLorenzSum`) for smooth
+   leaves without rebuilding `LowBeta`,
+3. **Frozen-dual slack patching** (`checkLeafLorenzOrPatch` / `checkShardLorenzOrPatch`) for the
+   few standard leaves where one channel is slightly looser than the Python `u.rhs` while the
+   leaf's total dual expectation gap remains strictly negative (`evalDualExpectGap = true`) against
+   the **already-compiled** `Poly3DSpec` entries!
+
+Soundness proofs live in `YuQ9/Interior/LorenzAdapterSound.lean`.
+-/
+
+set_option autoImplicit false
+
+namespace YuQ9.Interior.LorenzAdapter
+
+open YuQ9.Ell.PolySOSEval (PolySOSCertKron)
+open YuQ9.Ell.SqrtIdealSOSEval (SqrtSOSCertKron)
+open YuQ9.Ell.SOSChannelEval (QVal qValid qNonneg qLe qEq U1DEnvCert ChannelKind channelMuHi checkU1DEnv)
+open YuQ9.Cert (QInt qAddN qSubN qMulN)
+open YuQ9.Cert.Base97Eval (RatPair)
+open YuQ9.Cert.LeafPolyBridge (LorenzChan LorenzCutUse CertLeafData FourierCutEntry
+  rpToQ checkCertLeaf)
+open YuQ9.Interior.SmoothBridge (SmoothLeafData)
+
+/-- Compact verified summary of a single `U1DEnvCert` at anchor correlation ceiling `rAnc`:
+certifies `∀ μ' ≤ mu, U_Phi Φ_env tau μ' ≤ uBound` for every channel (`b`, `1-b`, `u`, `v`, `f`). -/
+structure U1DSummary where
+  rAnc   : QVal
+  mu     : QVal
+  tau    : QVal
+  uBound : QVal
+  deriving Repr
+
+/-- Extract the 4-`QVal` summary from a `U1DEnvCert` at anchor `rAnc`. -/
+def certToSummary (rAnc : QVal) (c : U1DEnvCert) : U1DSummary :=
+  ⟨rAnc, c.mu, c.tau, c.uBound⟩
+
+/-- Pure-kernel check that a list of `U1DEnvCert`s all pass `checkU1DEnv` for `(polyCerts, sqrtCerts)`. -/
+def checkU1DList (polyCerts : List YuQ9.Ell.PolySOSEval.PolySOSCertKron)
+    (sqrtCerts : List SqrtSOSCertKron) (cs : List U1DEnvCert) : Bool :=
+  cs.all (checkU1DEnv polyCerts sqrtCerts)
+
+/-- Convert `QInt` (`Part3DEval`) to `QVal` (`PolySOSEval`). -/
+def qIntToQVal (q : QInt) : QVal := ⟨q.n, q.d⟩
+
+/-- Convert `RatPair` (`Base97Eval`) to `QVal` (`PolySOSEval`). -/
+def rpToQVal (q : RatPair) : QVal := ⟨q.1, q.2⟩
+
+/-- Convert `QVal` (`PolySOSEval`) to `RatPair` (`Base97Eval`). -/
+def qValToRP (q : QVal) : RatPair := (q.num, q.den)
+
+/-- Convert `QVal` (`PolySOSEval`) to `QInt` (`Part3DEval`). -/
+def qValToQInt (q : QVal) : QInt := ⟨q.num, q.den⟩
+
+/-- Map `LeafPolyBridge.LorenzChan` to `SOSChannelEval.ChannelKind`. -/
+def lorenzChanToKind : LorenzChan → ChannelKind
+  | .b       => .chB
+  | .oneSubB => .chOneSubB
+  | .u       => .chU
+  | .v       => .chV
+  | .f       => .chF
+
+/-- Target upper mean `μ_hi` for each of the 5 channels on `[bLo, bHi]` (`.f` uses `1/2`). -/
+def channelMuQ (ch : LorenzChan) (bLo bHi : QInt) : QVal :=
+  channelMuHi (lorenzChanToKind ch) (qIntToQVal bLo) (qIntToQVal bHi)
+
+/-- Domain sanity on a leaf box's `(rHi, bLo, bHi)`: `0 ≤ rHi`, `0 ≤ bLo ≤ bHi ≤ 1`. -/
+def boxDomOk (rHi bLo bHi : QInt) : Bool :=
+  YuQ9.Cert.band (qNonneg (qIntToQVal rHi))
+    (YuQ9.Cert.band (qLe ⟨0, 1⟩ (qIntToQVal bLo))
+      (YuQ9.Cert.band (qLe (qIntToQVal bLo) (qIntToQVal bHi))
+        (qLe (qIntToQVal bHi) ⟨1, 1⟩)))
+
+/-- Check whether `U1DSummary` `s` validly bounds channel cut `u` on `[0, rHi] × [bLo, bHi]`:
+`rHi ≤ s.rAnc`, `channelMuQ u.ch bLo bHi ≤ s.mu`, `u.tau = s.tau`, `0 ≤ u.w`, and `u.rhs` valid. -/
+def summaryCoversCut (rHi bLo bHi : QInt) (u : LorenzCutUse) (s : U1DSummary) : Bool :=
+  YuQ9.Cert.band (qLe (qIntToQVal rHi) s.rAnc)
+    (YuQ9.Cert.band (qLe (channelMuQ u.ch bLo bHi) s.mu)
+      (YuQ9.Cert.band (qEq (rpToQVal u.tau) s.tau)
+        (YuQ9.Cert.band (qNonneg (rpToQVal u.w))
+          (qValid (rpToQVal u.rhs)))))
+
+/-- Scan `summaries` and return a matching `s` with minimal `s.uBound` (if any exists). -/
+def findBestSummaryAux (rHi bLo bHi : QInt) (u : LorenzCutUse) :
+    List U1DSummary → Option U1DSummary → Option U1DSummary
+  | [], best => best
+  | s :: rest, best =>
+    if summaryCoversCut rHi bLo bHi u s then
+      match best with
+      | none => findBestSummaryAux rHi bLo bHi u rest (some s)
+      | some b =>
+        if qLe s.uBound b.uBound then
+          findBestSummaryAux rHi bLo bHi u rest (some s)
+        else
+          findBestSummaryAux rHi bLo bHi u rest (some b)
+    else
+      findBestSummaryAux rHi bLo bHi u rest best
+
+def findBestSummary (rHi bLo bHi : QInt) (u : LorenzCutUse)
+    (summaries : List U1DSummary) : Option U1DSummary :=
+  findBestSummaryAux rHi bLo bHi u summaries none
+
+/-! ## 1. Pointwise Lorenz Cut Verification (`checkLeafLorenzPointwise`) -/
+
+/-- Pure-kernel pointwise check: every Lorenz cut `u ∈ lf.lorenz` is bounded by some
+`s ∈ summaries` with `s.uBound ≤ u.rhs`. -/
+def checkLeafLorenzPointwise (summaries : List U1DSummary) (lf : CertLeafData) : Bool :=
+  if lf.lorenz.isEmpty then true
+  else
+    YuQ9.Cert.band (boxDomOk lf.box.rHi lf.box.bLo lf.box.bHi)
+      (lf.lorenz.all fun u =>
+        match findBestSummary lf.box.rHi lf.box.bLo lf.box.bHi u summaries with
+        | none => false
+        | some s => qLe s.uBound (rpToQVal u.rhs))
+
+/-- Check that every leaf in a standard shard passes pointwise Lorenz verification. -/
+def checkShardLorenzPointwise (summaries : List U1DSummary) (lfs : List CertLeafData) : Bool :=
+  lfs.all (checkLeafLorenzPointwise summaries)
+
+/-! ## 2. Leaf-Sum Lorenz Verification (`checkLeafLorenzSum`, for Smooth Leaves!) -/
+
+/-- Accumulate exact rational `∑ u.w * (s.uBound - u.rhs)` over `lorenz` via `findBestSummary`. -/
+def foldLorenzDelta (summaries : List U1DSummary) (rHi bLo bHi : QInt) :
+    List LorenzCutUse → QInt → Option QInt
+  | [], acc => some acc
+  | u :: rest, acc =>
+    match findBestSummary rHi bLo bHi u summaries with
+    | none => none
+    | some s =>
+      let diff := qSubN (qValToQInt s.uBound) (rpToQ u.rhs)
+      let term := qMulN (rpToQ u.w) diff
+      foldLorenzDelta summaries rHi bLo bHi rest (qAddN acc term)
+
+/-- Pure-kernel leaf-sum Lorenz check: every `u ∈ lf.lorenz` is covered by `summaries` and
+`∑ u.w * s.uBound ≤ ∑ u.w * u.rhs` (`delta ≤ 0`) in exact rational arithmetic! -/
+def checkLeafLorenzSum (summaries : List U1DSummary) (lf : CertLeafData) : Bool :=
+  if lf.lorenz.isEmpty then true
+  else
+    if !boxDomOk lf.box.rHi lf.box.bLo lf.box.bHi then false
+    else
+      match foldLorenzDelta summaries lf.box.rHi lf.box.bLo lf.box.bHi lf.lorenz QInt.zero with
+      | none => false
+      | some delta => YuQ9.Cert.qLe delta QInt.zero
+
+/-- Check that every smooth leaf in a shard passes leaf-sum Lorenz verification. -/
+def checkSmoothShardLorenzSum (summaries : List U1DSummary) (lfs : List SmoothLeafData) : Bool :=
+  lfs.all fun lf => checkLeafLorenzSum summaries lf.base
+
+/-- Check that all smooth shards of a slab pass leaf-sum Lorenz verification. -/
+def checkSmoothShardsLorenzSum (summaries : List U1DSummary)
+    (shs : List (List SmoothLeafData)) : Bool :=
+  shs.all (checkSmoothShardLorenzSum summaries)
+
+/-! ## 3. Frozen-Dual Slack Patching (`checkShardLorenzOrPatch`, for Standard Shards!) -/
+
+/-- Replace each `u.rhs` in `lorenz` with the certified `s.uBound` from `summaries`. -/
+def patchLorenzList (summaries : List U1DSummary) (rHi bLo bHi : QInt) :
+    List LorenzCutUse → Option (List LorenzCutUse)
+  | [] => some []
+  | u :: rest =>
+    match findBestSummary rHi bLo bHi u summaries with
+    | none => none
+    | some s =>
+      match patchLorenzList summaries rHi bLo bHi rest with
+      | none => none
+      | some rest' => some ({ u with rhs := qValToRP s.uBound } :: rest')
+
+/-- Hybrid single-leaf checker: fast-path `checkLeafLorenzPointwise` (`< 1 ms`), falling back on
+the few pointwise-exceeding leaves to `checkCertLeaf` with `u.rhs := s.uBound` against the exact
+same already-compiled `Poly3DSpec` triple `(sM1, s0, sP1)`! -/
+def checkLeafLorenzOrPatch (summaries : List U1DSummary) (fTable : List FourierCutEntry)
+    (allow1 allow2 : Bool) (lf : CertLeafData)
+    (sM1 s0 sP1 : YuQ9.Cert.Poly3D.Poly3DSpec) : Bool :=
+  if checkLeafLorenzPointwise summaries lf then true
+  else
+    if !boxDomOk lf.box.rHi lf.box.bLo lf.box.bHi then false
+    else
+      match patchLorenzList summaries lf.box.rHi lf.box.bLo lf.box.bHi lf.lorenz with
+      | none => false
+      | some lor' =>
+        checkCertLeaf fTable allow1 allow2 { lf with lorenz := lor' } sM1 s0 sP1
+
+/-- Lockstep shard checker combining pointwise fast-path + frozen-dual slack patching against
+an already-compiled `Poly3D` shard `entries` WITHOUT rebuilding `Poly3DCert`! -/
+def checkShardLorenzOrPatch (summaries : List U1DSummary) (fTable : List FourierCutEntry)
+    (allow1 allow2 : Bool) :
+    List CertLeafData →
+    List (Nat × Int × YuQ9.Cert.Poly3D.Poly3DSpec × YuQ9.Cert.Poly3D.Poly3DCert) → Bool
+  | [], [] => true
+  | lf :: lfs, (id1, c1, s1, _) :: (id2, c2, s2, _) :: (id3, c3, s3, _) :: es =>
+    YuQ9.Cert.band (Nat.beq lf.lid id1)
+    (YuQ9.Cert.band (Nat.beq lf.lid id2)
+    (YuQ9.Cert.band (Nat.beq lf.lid id3)
+    (YuQ9.Cert.band (YuQ9.Cert.intBeq c1 (-1))
+    (YuQ9.Cert.band (YuQ9.Cert.intBeq c2 0)
+    (YuQ9.Cert.band (YuQ9.Cert.intBeq c3 1)
+    (YuQ9.Cert.band (checkLeafLorenzOrPatch summaries fTable allow1 allow2 lf s1 s2 s3)
+                    (checkShardLorenzOrPatch summaries fTable allow1 allow2 lfs es)))))))
+  | _, _ => false
+
+end YuQ9.Interior.LorenzAdapter

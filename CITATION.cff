@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "If you use this formalization, please cite the paper listed under preferred-citation."
+title: "The symmetric q-stability conjecture on [1/2, 9] in Lean 4"
+abstract: >-
+  Lean 4 formalization of the symmetric q-stability conjecture for balanced Boolean
+  and bounded functions on the discrete cube for every exponent q in [1/2, 9] and every
+  correlation in [-1, 1], with the equality cases, including the balanced
+  Courtade-Kumar inequality (libraries QStab, YuHalf and YuQ9).
+type: software
+authors:
+  - given-names: Adel
+    family-names: Javanmard
+  - given-names: Vahab
+    family-names: Mirrokni
+  - given-names: David P.
+    family-names: Woodruff
+version: 1.0.0
+date-released: "<RELEASE_DATE>"  # TODO(release): YYYY-MM-DD
+license: Apache-2.0
+repository-code: "<REPO_URL>"
+keywords:
+  - Lean 4
+  - Mathlib
+  - formal verification
+  - symmetric q-stability
+  - noise stability
+  - Courtade-Kumar inequality
+  - Boolean functions
+preferred-citation:
+  type: article
+  title: "A Proof of the Symmetric q-Stability Conjecture for Boolean Functions on [1/2, 9]"
+  authors:
+    - given-names: Adel
+      family-names: Javanmard
+    - given-names: Vahab
+      family-names: Mirrokni
+    - given-names: David P.
+      family-names: Woodruff
+  identifiers:
+    - type: other
+      value: "arXiv:<ARXIV_ID>"
+      description: "arXiv identifier (TODO(release))"
+  url: "https://arxiv.org/abs/<ARXIV_ID>"
+  year: "<YEAR>"  # TODO(release)

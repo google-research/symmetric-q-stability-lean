@@ -1,0 +1,15 @@
+# Digests of the statement (Spec), sanity (SpecSanity) and trust-gate (Gate) files: as verified by the campaigns
+# (sha256_original) and as released (sha256_release = the file after the release preparation: the license header
+# '/-\nCopyright 2026 Google LLC\nSPDX-License-Identifier: Apache-2.0\n-/\n' prepended at byte 0, plus the reviewed
+# comment-only substitutions; comment_substitutions counts them). Computed with prepare_lean_release/1.0 (rules sha256 86c3f386181d61f976690618bd22bdc30f9f6cb2456c0cc4b06f064db1da66c1).
+# TODO(release): re-check sha256_release against the final release sources (BUILD/verify_sources.py, SOURCES_MANIFEST.tsv).
+#file	sha256_original	sha256_release	bytes_original	bytes_release	comment_substitutions	role
+QStab/Spec.lean	d1858fc1c619a1a365f9b2e37e363c4b67fb176dc0fc61c5021c2d1f2652445c	2ff855b6c64fb204fe016bcc95df2cce60358e84d8015d24c8860bcdd7b95425	9614	9688	1	QStab statement file
+QStab/SpecSanity.lean	b8100a7bbb83cda97543a19ef7329e92b7ce6a14b14701542a0db03acca655bc	6e07fab326550d6bc72281cdfc7c44c01b8f8bd04fd62352000332d6f1928572	7708	7776	0	sanity checks of the QStab statements
+YuHalf/Spec.lean	838f8e13156c75d9ae4221a56bb232bb9653e8f429f088f5eeafa2ad6703f296	4802608c39340792c8c546dc15fe85a14ca46b059545e3ebd2e25a4b058b7aeb	11763	11831	0	YuHalf statement file; pinned in the q = 1/2 campaign's SPEC_LOCK.sha256
+YuHalf/SpecSanity.lean	1cd8d3d49a55f111bca5d8db10bf9d9ee8a8a31aeefb243794b98bb84073a4ee	0c997898a443c58fc43cb8e2fc7b018c2a6642dde610772d01e30defd15b3e1d	24441	24509	0	sanity checks of the YuHalf statements
+YuHalf/Gate.lean	ed59abb9d6dd2ad79d57f76f2ec48f6bfd67a79b0bdcbc3713e9f6414864ccfc	ae5fec2487fe4662c38deb5717c0c8a49b9d990cd901ce2811b07814c5e30834	23680	23748	0	YuHalf trust gate; GATE_SHA256 of the q = 1/2 campaign gate script
+YuQ9/Spec.lean	5672891bb03e0ea0db7cf2743caae33c0cf5a09b6f9a31985ae35b7e0af5b820	c462f8288061f23de971cb2254d6790cebc27b8e401e1cc66c4006f80012a191	12664	12732	0	YuQ9 statement file (the 13 headline statements)
+YuQ9/SpecSanity.lean	d4aac6c9bade4e7c89bf1958072092beae2126cbbb5dee64abe368ac5a96ff1d	e59aae72306af9d957670fb1d5f9149afe6de2a9787b090145cddf19869df9e0	23179	23247	0	sanity checks of the YuQ9 statements
+YuQ9/Gate.lean	633931b57c66f2563443d3f93bc3764dc82ea289510ab0e972b01b1506785805	12e4b15d7061acc7d5cd0a5a705adadb4d32b9f4296251677e41391107127b74	23599	23667	0	YuQ9 trust gate; GATE_SHA256 of the YuQ9 campaign gate script
+YuQ9/GateCheckBackbone.lean	448d823dda51639feaed36847bf1b74d09770156a4d14dcd17dc1585b2eca577	918dfe43200a4f08f7b89b0231a5e342bf459bdcffa74392aafcd0ef69865d51	4873	4941	0	backbone gate driver (run by BUILD/run_gate.sh --component backbone)
