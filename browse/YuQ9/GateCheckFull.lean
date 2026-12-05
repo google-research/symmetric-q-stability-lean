@@ -1,6 +1,6 @@
 /-
 Copyright 2026 Google LLC
-SPDX-License-Identifier: Apache-2.0
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
 -/
 import YuQ9.Headline
 import YuQ9.Gate
@@ -9,7 +9,7 @@ import YuQ9.SpecSanity
 /-!
 # `YuQ9.GateCheckFull`: Full Elaborated Kernel-Cone Trust Gate (G1 — All 13 Headlines H0 + H1 + H2)
 
-Runs the SHA256-whitelisted trust gate `YuQ9/Gate.lean` on:
+Runs the SHA256-allowlisted trust gate `YuQ9/Gate.lean` on:
 * the full kernel dependency cones of ALL 13 unconditional headline theorems exported by
   `YuQ9/Headline.lean` (Stages H0, H1, and H2 across `q ∈ [1/2, 9]` and `ρ ∈ [-1, 1]`);
 * every constant of every `YuQ9`, `YuHalf`, and `QStab` module in the entire import closure

@@ -1,6 +1,6 @@
 /-
 Copyright 2026 Google LLC
-SPDX-License-Identifier: Apache-2.0
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
 -/
 import YuQ9.Interior.Assembly
 import YuQ9.HeadlineH0
@@ -13,7 +13,7 @@ import YuQ9.Gate
 /-!
 # `YuQ9.GateCheckBackbone`: Full Unmodified G1 Gate on All Non-Middle-Slab Components & Master Reduction
 
-Verifies via the SHA256-whitelisted trust gate `YuQ9/Gate.lean` (`#yuq9_gate_check`,
+Verifies via the SHA256-allowlisted trust gate `YuQ9/Gate.lean` (`#yuq9_gate_check`,
 `#yuq9_gate_modules YuQ9 YuHalf QStab`, `#yuq9_gate_crosscheck`, and `#print axioms`):
 * All `6` Stage H0 headline theorems (`YuQ9.HeadlineH0`: `q ∈ [1/2, 2]`),
 * All `8` unconditional outer interior slabs (`Slab00`..`Slab02`, `Slab32`..`Slab36` in `YuQ9.Interior.Assembly`),

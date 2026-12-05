@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Google LLC
-# SPDX-License-Identifier: Apache-2.0
+# Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
 # G1 Trust & Anti-Cheating Gate for the YuHalf campaign.
 # Usage:
 #   bash scripts/gate.sh                 # fast static + pin + spec-isolation gate
@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 export PATH="$HOME/.elan/bin:$PATH"
 
-GATE_SHA256="ae5fec2487fe4662c38deb5717c0c8a49b9d990cd901ce2811b07814c5e30834"
+GATE_SHA256="1459eb67380b94df70bb3863a10560d8ee4cde67d0192b88ea636c202bf1c87d"
 
 echo "=== [1/5] Toolchain & Mathlib Pin Check ==="
 TOOLCHAIN="$(tr -d '[:space:]' < lean-toolchain)"
@@ -45,18 +45,18 @@ python3 scripts/scan_forbidden.py \
   --lib YuHalf \
   --spec YuHalf/Spec.lean \
   --allow scripts/allowlist.txt \
-  --whitelist-sha256 "$GATE_SHA256"
+  --allowlist-sha256 "$GATE_SHA256"
 
 echo "=== [4/5] Static Forbidden-Token Scan (QStab dependency) ==="
-QSTAB_WHITELIST=()
+QSTAB_ALLOWLIST=()
 if [[ -f QStab/Gate.lean ]]; then
-  QSTAB_WHITELIST+=(--whitelist-sha256 "$(sha256sum QStab/Gate.lean | awk '{print $1}')")
+  QSTAB_ALLOWLIST+=(--allowlist-sha256 "$(sha256sum QStab/Gate.lean | awk '{print $1}')")
 fi
 python3 scripts/scan_forbidden.py \
   --root "$ROOT" \
   --lib QStab \
   --spec QStab/Spec.lean \
-  "${QSTAB_WHITELIST[@]}"
+  "${QSTAB_ALLOWLIST[@]}"
 
 echo "=== [5/5] Optional Contract & Elaborated Cone Checks ==="
 for arg in "$@"; do

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Google LLC
-# SPDX-License-Identifier: Apache-2.0
+# Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
 # G1 Trust & Anti-Cheating Gate for the YuQ9 campaign.
 # Usage:
 #   bash scripts/gate.sh                 # fast static + pin + spec-isolation gate
@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 export PATH="$HOME/.elan/bin:$PATH"
 
-GATE_SHA256="12e4b15d7061acc7d5cd0a5a705adadb4d32b9f4296251677e41391107127b74"
+GATE_SHA256="46c3e9e1e99db6c836a3b21411237a97db72799c2ffe54d85ec99c46f1c53360"
 
 echo "=== [1/5] Toolchain & Mathlib Pin Check ==="
 TOOLCHAIN="$(tr -d '[:space:]' < lean-toolchain)"
@@ -45,7 +45,7 @@ python3 scripts/scan_forbidden.py \
   --lib YuQ9 \
   --spec YuQ9/Spec.lean \
   --allow scripts/allowlist.txt \
-  --whitelist-sha256 "$GATE_SHA256"
+  --allowlist-sha256 "$GATE_SHA256"
 
 echo "=== [4/5] Optional Contract & Elaborated Cone Checks ==="
 for arg in "$@"; do

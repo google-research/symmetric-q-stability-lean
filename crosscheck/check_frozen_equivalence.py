@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
-# SPDX-License-Identifier: Apache-2.0
+# Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
 """Check that the in-repository cross-check copies equal the frozen bundles up to license headers.
 
 For every file listed in a frozen manifest (q9_audit_bundle/SHA256SUMS.v1.0, and the recorded
@@ -19,8 +19,16 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-HASH_HEADER = b"# Copyright 2026 Google LLC\n# SPDX-License-Identifier: Apache-2.0\n"
-C_HEADER = b"/* Copyright 2026 Google LLC */\n/* SPDX-License-Identifier: Apache-2.0 */\n"
+LICENSE_NOTICE = (
+    b'Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in '
+    b'compliance with the License. You may obtain a copy of the License at '
+    b'https://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, '
+    b'software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR '
+    b'CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing '
+    b'permissions and limitations under the License.'
+)
+HASH_HEADER = b"# Copyright 2026 Google LLC\n# " + LICENSE_NOTICE + b"\n"
+C_HEADER = b"/* Copyright 2026 Google LLC */\n/* " + LICENSE_NOTICE + b" */\n"
 GM_FROZEN_SHA256 = "d189228cc60213b6301e4e5cbe21208c47b88695d6deabd0ac1935c93c38fe64"
 Q9_FROZEN_MANIFEST_SHA256 = "c0cd4cbfd4808cc601f33c6cbd073fa95acb0ff978f2d449b32331df4444f07f"
 

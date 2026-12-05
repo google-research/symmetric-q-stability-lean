@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # Copyright 2026 Google LLC
-# SPDX-License-Identifier: Apache-2.0
+# Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
 """Static anti-cheating scan for a Lean campaign (G1, part 1).
 
 Usage:
   scan_forbidden.py --root <project_root> --lib <LibName> [--spec <LibName>/Spec.lean]
-                    [--allow <allowlist.txt>] [--whitelist-sha256 <sha256> ...]
+                    [--allow <allowlist.txt>] [--allowlist-sha256 <sha256> ...]
 
 Scans every .lean file under <root>/<LibName>/ (imported or not), after stripping comments and string literals.
 Exit status 0 iff there are no FORBIDDEN hits and every RESTRICTED hit is allowlisted.
 
 Allowlist format (one per line, '#' comments): <relative/path.lean>:<token>   e.g. QGap/Foo.lean:notation
-Files whose SHA256 is given with --whitelist-sha256 (the gate file) are skipped entirely.
+Files whose SHA256 is given with --allowlist-sha256 (the gate file) are skipped entirely.
 """
 import argparse
 import hashlib
@@ -77,7 +77,7 @@ def main() -> int:
     ap.add_argument("--lib", required=True)
     ap.add_argument("--spec", default=None)
     ap.add_argument("--allow", default=None)
-    ap.add_argument("--whitelist-sha256", nargs="*", default=[])
+    ap.add_argument("--allowlist-sha256", nargs="*", default=[])
     a = ap.parse_args()
     root = pathlib.Path(a.root).resolve()
     allow = set()
@@ -92,8 +92,8 @@ def main() -> int:
     restricted_ok = 0
     for f in files:
         raw = f.read_bytes()
-        if hashlib.sha256(raw).hexdigest() in a.whitelist_sha256:
-            print(f"SKIP (whitelisted by sha256): {f.relative_to(root)}")
+        if hashlib.sha256(raw).hexdigest() in a.allowlist_sha256:
+            print(f"SKIP (allowlisted by sha256): {f.relative_to(root)}")
             continue
         text = strip_comments_and_strings(raw.decode("utf-8", errors="replace"))
         rel = str(f.relative_to(root))

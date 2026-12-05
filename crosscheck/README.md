@@ -58,8 +58,8 @@ byte-identical copy of the frozen manifest.
 | Files | Difference | Why |
 |---|---|---|
 | 61 files: `anchors/*.json`, the other `*.json`, `README.md`, `q9_proof.tex`, `q9_proof.pdf`, `base_modules/stein_minorants.json` | none (byte-identical) | |
-| 21 Python modules (9 top level and 12 in `base_modules/`) | a 2-line license header (`# Copyright 2026 Google LLC`, `# SPDX-License-Identifier: Apache-2.0`) at the top; nothing else changed, and line numbers shift by 2 | open-source license header requirement |
-| `bnb_gmp.c` | a 2-line license header (`/* Copyright 2026 Google LLC */`, `/* SPDX-License-Identifier: Apache-2.0 */`) at the top. Its sha256 therefore differs from the `f255aede...` quoted in the bundle README and in `full_replay_audit.json`, which refer to the frozen file. The accelerator names its compiled library after the hash of the source it actually compiles | license header |
+| 21 Python modules (9 top level and 12 in `base_modules/`) | a 2-line license header (`# Copyright 2026 Google LLC`, then the standard Apache-2.0 license notice on one line) at the top; nothing else changed, and line numbers shift by 2 | open-source license header requirement |
+| `bnb_gmp.c` | a 2-line license header (`/* Copyright 2026 Google LLC */`, then the standard Apache-2.0 license notice on one line as a `/* ... */` comment) at the top. Its sha256 therefore differs from the `f255aede...` quoted in the bundle README and in `full_replay_audit.json`, which refer to the frozen file. The accelerator names its compiled library after the hash of the source it actually compiles | license header |
 | `q9_cover.json.gz` | not in git | 66 MB; published unchanged as a release asset |
 | `SHA256SUMS` | regenerated for this directory: same file list and order. Hashes changed only for the 22 headered files; `q9_cover.json.gz` keeps its frozen hash | so that `sha256sum -c SHA256SUMS` and `run_fast_adversarial_audit.py` (Stage 1) work on this copy |
 | `SHA256SUMS.v1.0` | added; byte-identical to the frozen `SHA256SUMS` | to tie this copy to the digest cited in the paper |

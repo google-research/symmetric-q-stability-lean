@@ -1,6 +1,6 @@
 /-
 Copyright 2026 Google LLC
-SPDX-License-Identifier: Apache-2.0
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
 -/
 import YuQ9.Gate
 import YuQ9.HeadlineH0
@@ -9,7 +9,7 @@ import YuQ9.SpecSanity
 /-!
 # `YuQ9.GateCheck`: Elaborated Kernel-Cone Trust Gate (G1, Part 2 — Stage H0)
 
-Runs the SHA256-whitelisted trust gate `YuQ9/Gate.lean` (`scripts/gate.sh --elaborated`) on:
+Runs the SHA256-allowlisted trust gate `YuQ9/Gate.lean` (`scripts/gate.sh --elaborated`) on:
 * the full kernel dependency cones of all six Stage H0 headline theorems exported by
   `YuQ9/HeadlineH0.lean` (`yuBalancedCKBounded`, `yuBalancedCKBoundedEq`,
   `yuQHalfToOneBounded`, `yuQHalfToOneBoundedEq`, `yuQOneToTwoBounded`, `yuQOneToTwoBoundedEq`)

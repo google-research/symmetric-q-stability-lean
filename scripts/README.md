@@ -24,7 +24,7 @@ bash scripts/gate_yuhalf.sh   # YuHalf + QStab static gate
 * The scan skips exactly one file, the trusted gate file (`YuQ9/Gate.lean` or `YuHalf/Gate.lean`), and identifies
   it by sha256 (`GATE_SHA256`). The released Lean files carry a license header, so `GATE_SHA256` is now the sha256
   of the released file: the header followed by the unchanged original bytes.
-  * `YuQ9/Gate.lean`: `12e4b15d7061acc7d5cd0a5a705adadb4d32b9f4296251677e41391107127b74`
-  * `YuHalf/Gate.lean`: `ae5fec2487fe4662c38deb5717c0c8a49b9d990cd901ce2811b07814c5e30834`
+  * `YuQ9/Gate.lean`: `46c3e9e1e99db6c836a3b21411237a97db72799c2ffe54d85ec99c46f1c53360`
+  * `YuHalf/Gate.lean`: `1459eb67380b94df70bb3863a10560d8ee4cde67d0192b88ea636c202bf1c87d`
 * Not included: a development-only kit builder (`mk_kit.py`) and duplicate copies of the scripts from the q = 1/2
   development tree.

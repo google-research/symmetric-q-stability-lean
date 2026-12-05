@@ -3,11 +3,12 @@
 **What changed between the verified and the released sources.** The released `.lean` files differ from the
 as-verified files (the bytes that were compiled and gated, whose digests the paper lists in Table 15) in comments
 only:
-- every released `.lean` file begins with a 4-line license header (`/-`, `Copyright 2026 Google LLC`,
-  `SPDX-License-Identifier: Apache-2.0`, `-/`);
+- every released `.lean` file begins with a 4-line license header (`/-`, `Copyright 2026 Google LLC`, the standard
+  Apache-2.0 license notice on one line, `-/`);
 - a handful of comments were reworded for publication: names of internal tools and agents became generic
-  descriptions such as "AI-assisted audit", and the name of a cluster scheduler became "distributed". Every rewording
-  stays within one line.
+  descriptions such as "AI-assisted audit", the name of a cluster scheduler became "distributed", and the module
+  comments of `YuQ9/GateCheckBackbone.lean` and `YuQ9/GateCheckFull.lean` now call the gate "SHA256-allowlisted"
+  (inclusive-language wording). Every rewording stays within one line.
 
 `tools/verify_comment_only.py`, with its manifest, proves that these changes are comment-only and recovers the exact
 as-verified bytes. `LOCKS/SPEC_GATE_DIGESTS.tsv` lists the digests of the statement, sanity and gate files both as

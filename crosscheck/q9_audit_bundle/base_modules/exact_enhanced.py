@@ -1,5 +1,5 @@
 # Copyright 2026 Google LLC
-# SPDX-License-Identifier: Apache-2.0
+# Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0 Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
 """Exact source relaxation with balanced full-Hellinger and banked Q7 rows.
 The two new rows apply to mixed noise (r0,r,...,r), with r<=r0.
 Q7 is a dependency already proved by the frozen source cover, never circular.

@@ -47,8 +47,8 @@ Scratch outputs go to `scratch/`, an untracked working directory at the reposito
 
 The files are the development versions, with these changes:
 
-* A two-line license header (`Copyright 2026 Google LLC`, `SPDX-License-Identifier: Apache-2.0`) after the shebang
-  line, if any. Line numbers in Python and shell files are therefore shifted by 2.
+* A two-line license header (`Copyright 2026 Google LLC`, then the standard Apache-2.0 license notice on one line)
+  after the shebang line, if any. Line numbers in Python and shell files are therefore shifted by 2.
 * Absolute workstation paths are replaced by paths derived from the script location: the repository root,
   `refs/q9_audit_bundle`, `scratch/` and the repository's `.lake` directories. The standard elan toolchain
   location replaces the workstation one.
