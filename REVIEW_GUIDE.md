@@ -1,7 +1,7 @@
 # Review guide: what is proved, where, and how it is checked
 
 This guide is for human readers. It needs no Lean installation: the handwritten sources are in `browse/`, and the
-complete sources are the release assets `<ASSET_SOURCES_*>`. Paths are relative to the repository root
+complete sources are the v1.0.0 release assets `symmetric-q-stability-lean-sources-v1.0.0.tar.zst.part00` .. `part21`. Paths are relative to the repository root
 (`YuQ9/…`, `YuHalf/…`, `QStab/…`; the same paths under `browse/`).
 
 **Line numbers** refer to the released files. Every released `.lean` file begins with a 4-line license header, so
@@ -428,21 +428,20 @@ Table 12 of the paper maps the q = 9 components to modules. With line numbers:
   | `implemented_by`, `extern`, `unsafe` | a project constant (any constant of `QStab`, `YuHalf` or `YuQ9`) with that attribute or flag |
 
   It also lists, as warnings, project constants that are `partial def` or other `opaque`. `#yuq9_gate_modules YuQ9
-  YuHalf QStab` applies the same check to every constant of every imported project module. All 23 runs reported
-  `errors=0 warnings=0` and the axiom set `[Classical.choice, Quot.sound, propext]`, both for the declaration cones and
-  in module scope ([`HOW_TO_VERIFY.md`](HOW_TO_VERIFY.md) lists the counts). This is the authoritative check.
+  YuHalf QStab` applies the same check to every constant of every imported project module. All 30 uniform clean-rebuild
+  runs reported `errors=0 warnings=0`, `crosscheck PASS`, and the axiom set `[Classical.choice, Quot.sound, propext]`,
+  both for the declaration cones and in module scope ([`HOW_TO_VERIFY.md`](HOW_TO_VERIFY.md) and
+  [`final/VERIFICATION_RECORD.md`](final/VERIFICATION_RECORD.md) list the counts). This is the authoritative check.
 - **Static source scan** (`scripts/gate.sh` with `scripts/scan_forbidden.py`; `scripts/gate_yuhalf.sh` does the same
-  for `YuHalf` and `QStab`). It strips comments and string literals from every `YuQ9` source file and searches for
+  for `YuHalf` and `QStab`). It strips comments and string literals from every source file and searches for
   forbidden tokens, among them `sorry`, `admit`, `axiom`, `native_decide`, `implemented_by`, `extern`, `unsafe`,
   `opaque`, `partial def`, `macro`, `syntax`, `elab`, `run_cmd`, `initialize`, `IO.` and `Lean.Elab` (the gate file
-  itself is exempted by its sha256). It also checks the toolchain and Mathlib pins and that `YuQ9/Spec.lean` imports
-  only Mathlib. Result: `SCAN SUMMARY: files=184825 violations=0 allowlisted_restricted=0`. The scan ran on the
-  development tree, which did not contain every generated certificate module (some were generated and compiled on
-  other machines). TODO(release): re-run the scan on the complete published source tree and record its file count
-  here.
-- **`QStab` and `YuHalf`.** The paper (Appendix L.1) reports 0 occurrences of `sorry` and of `native_decide` in all
-  837 files, and replay checks with `leanchecker --fresh` and `comparator`. Their constants are also in the module
-  scope of the `YuQ9` gate runs.
+  itself is exempted by its sha256 `46c3e9e1…3360`). It also checks the toolchain and Mathlib pins and that
+  `YuQ9/Spec.lean` imports only Mathlib. Result on the complete published v1.0.0 source tree:
+  `SCAN SUMMARY: files=656221 violations=0 allowlisted_restricted=0`.
+- **`QStab` and `YuHalf`.** All 833 released files (`254` in `QStab`, `579` in `YuHalf`) passed the full-tree scan
+  above with 0 violations, and the paper (Appendix L.1) also reports replay checks with `leanchecker --fresh` and
+  `comparator`. Their constants lie in the module scope of the `YuQ9` gate runs.
 - **Comments.** The static scan ignores comments and string literals, and the words `sorry` and `native_decide` do
   occur in comments (for example "ZERO `sorry`" in docstrings). In `QStab` and `YuHalf` they occur only in comments
   and in the gate file `YuHalf/Gate.lean`.
@@ -453,8 +452,9 @@ Table 12 of the paper maps the q = 9 components to modules. With line numbers:
   `LOCKS/` (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)); the two specification files of §1 and the
   Mathlib definitions of §1.4.
 - **Checked outside the kernel.** For the compositional route, the agreement of the 29 slab statements with the 29
-  hypotheses (§3.6). For the released sources, that they differ from the verified ones only in comments
-  (`tools/verify_comment_only.py`, [`SOURCE_COMMENT_NOTES.md`](SOURCE_COMMENT_NOTES.md)).
+  hypotheses (§3.6, verified by `BUILD/check_assembly.py --lean-check`: `29/29`, `ASSEMBLY_CHECK: OK`). Because the
+  clean rebuild compiled and gated all 656,221 released files directly, no trust in the pre-release comment scrub is
+  needed to check the published proof (see [`SOURCE_COMMENT_NOTES.md`](SOURCE_COMMENT_NOTES.md)).
 - **Not trusted.** All other modules of `QStab`, `YuHalf` and `YuQ9`: they are compiled from source and checked by
   the kernel and the gate.
 

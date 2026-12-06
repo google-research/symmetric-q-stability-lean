@@ -18,7 +18,13 @@ with one Lake-format setup file per module (it fixes the module name, the packag
      "options": {"relaxedAutoImplicit": false, "autoImplicit": false},
      "name": "<Mod>", "isModule": false, "importArts": {}, "dynlibs": []}
 
-Do not add other options (e.g. -DElab.async=false or --root change the bytes or drop the package name).
+Do not add command-line options (-D..., --root): they change the bytes or drop the package name.
+Per-module exceptions are listed in BUILD/MODULE_OPTIONS.tsv (exact module name or fnmatch glob pattern,
+TAB, JSON object of extra Lean options, e.g. {"Elab.async": false, "maxRecDepth": 1500000}); matching
+entries are merged into the "options" of that module's setup file and into its build key (exact entries
+override glob patterns). They record the non-default elaborator options used by the clean release rebuild
+(Elab.async changes only auxiliary `_proof_*` declaration names/counts, never theorem statements or
+axioms). --module-options FILE reads another table; --module-options '' uses none.
 All project oleans live in the single root OUT: Lean resolves a library root directory (QStab, YuHalf,
 YuQ9) to the first LEAN_PATH entry that contains it.
 
@@ -29,9 +35,8 @@ package root (Mathlib and its dependencies) or in the toolchain (Init, Std, Lean
 
 Selection
   --target M1,M2   the import closure of the given modules (they must be project modules)
-  --libs L1,L2     all modules of the given libraries (default: QStab,YuHalf,YuQ9; all of YuQ9 is
-                   TODO(release: exact module count from SOURCES_MANIFEST.tsv) modules and several TB of
-                   oleans; use --target for the backbone)
+  --libs L1,L2     all modules of the given libraries (default: QStab,YuHalf,YuQ9; 656,221 modules total,
+                   655,388 in YuQ9, producing several TB of oleans; use --target for the backbone or a slab)
 
 Restart safety
   A module counts as done only after rc 0 with no error message; a done-marker OUT/.build/done/<M>
@@ -67,6 +72,7 @@ usage:
 """
 import argparse
 import collections
+import fnmatch
 import hashlib
 import heapq
 import json
@@ -83,10 +89,46 @@ LEAN_OPTIONS = {"relaxedAutoImplicit": False, "autoImplicit": False}   # [leanOp
 HEADER_WORDS = {"module", "prelude", "public", "private", "meta"}
 
 
-def setup_json(module):
+def load_module_options(path):
+    """BUILD/MODULE_OPTIONS.tsv: lines `module_or_glob<TAB>{JSON object of extra Lean options}`; '#' starts a comment."""
+    exact, globs = {}, []
+    if path and os.path.isfile(path):
+        with open(path) as f:
+            for line in f:
+                line = line.rstrip("\n")
+                if not line.strip() or line.startswith("#"):
+                    continue
+                mod, js = line.split("\t", 1)
+                extra = json.loads(js)
+                if not isinstance(extra, dict):
+                    raise ValueError("%s: options of %s must be a JSON object" % (path, mod))
+                if any(ch in mod for ch in "*?["):
+                    globs.append((mod, extra))
+                else:
+                    exact[mod] = extra
+    return exact, globs
+
+
+MODULE_OPTIONS = load_module_options(os.path.join(os.path.dirname(os.path.abspath(__file__)), "MODULE_OPTIONS.tsv"))
+
+
+def module_lean_options(module):
+    """[leanOptions] of LOCKS/lakefile.toml plus any matching glob/exact entries in MODULE_OPTIONS.tsv."""
+    opts = dict(LEAN_OPTIONS)
+    exact, globs = MODULE_OPTIONS
+    for pat, extra in globs:
+        if fnmatch.fnmatchcase(module, pat):
+            opts.update(extra)
+    if module in exact:
+        opts.update(exact[module])
+    return opts
+
+
+def setup_json(module, options=None):
     """The Lake-format --setup document of one module (byte-for-byte what the release farm uses)."""
-    doc = {"plugins": [], "package": PACKAGE, "options": dict(LEAN_OPTIONS), "name": module, "isModule": False,
-           "importArts": {}, "dynlibs": []}
+    doc = {"plugins": [], "package": PACKAGE,
+           "options": options if options is not None else module_lean_options(module),
+           "name": module, "isModule": False, "importArts": {}, "dynlibs": []}
     return json.dumps(doc)
 
 
@@ -282,7 +324,12 @@ def main():
     ap.add_argument("--lean-threads", type=int, default=1, help="lean -j (output-neutral; the canonical value is 1)")
     ap.add_argument("--expect", default="", help="results.tsv of an earlier run: compare olean sha256")
     ap.add_argument("--dry-run", action="store_true", help="only resolve the selection and print it")
+    ap.add_argument("--module-options", default=None,
+                    help="per-module extra Lean options (default: BUILD/MODULE_OPTIONS.tsv; an empty value: none)")
     a = ap.parse_args()
+    global MODULE_OPTIONS
+    if a.module_options is not None:
+        MODULE_OPTIONS = load_module_options(a.module_options)
 
     src = os.path.realpath(a.src)
     out = os.path.realpath(a.out)
@@ -386,10 +433,11 @@ def main():
             sys.exit("%s resolves outside the source root %s; use a real copy, not symlinks" % (p, src))
 
     # source hashes and build keys (a Merkle hash over the import graph)
-    opts_key = setup_json("") + " -j %d" % a.lean_threads
     src_sha, key = {}, {}
     for m in order:
         src_sha[m] = sha256_file(os.path.join(src, mod_to_rel(m)))
+        # setup options without the name: unchanged keys for modules without a MODULE_OPTIONS entry
+        opts_key = setup_json("", module_lean_options(m)) + " -j %d" % a.lean_threads
         h = hashlib.sha256(("%s\n%s\n%s\n%s\n" % (m, src_sha[m], githash, opts_key)).encode())
         for d in deps[m]:
             h.update(("%s %s\n" % (d, key[d])).encode())

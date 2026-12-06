@@ -10,10 +10,14 @@ only:
   comments of `YuQ9/GateCheckBackbone.lean` and `YuQ9/GateCheckFull.lean` now call the gate "SHA256-allowlisted"
   (inclusive-language wording). Every rewording stays within one line.
 
-`tools/verify_comment_only.py`, with its manifest, proves that these changes are comment-only and recovers the exact
-as-verified bytes. `LOCKS/SPEC_GATE_DIGESTS.tsv` lists the digests of the statement, sanity and gate files both as
-verified and as released, with the number of reworded comments in each (one, in `QStab/Spec.lean`; none in the
-others). TODO(release): the manifest's file name and the tool's usage line.
+Before publication, an internal comment-only verifier checked every one of the 656,221 released `.lean` files against
+the pre-header tree (`records_ok=656221`, `records_failed=0`, `9` comment-only substitutions across 8 files,
+`tree_problems=[]`), confirming identical comment-stripped token streams. In addition, the complete released source
+tree was compiled from scratch and re-gated across all 30 uniform trust-gate runs (`final/VERIFICATION_RECORD.md`), so
+independent verifiers verify the released files directly via `BUILD/verify_sources.py` (against `SOURCES_MANIFEST.tsv`
+inside the source archive), `BUILD/build_plain.sh`, and `BUILD/run_gate.sh`. `LOCKS/SPEC_GATE_DIGESTS.tsv` lists the
+digests of the statement, sanity and gate files both pre-header (paper Table 15) and as released, with the number of
+reworded comments in each (one, in `QStab/Spec.lean`; one, in `YuQ9/GateCheckBackbone.lean`; none in the others).
 
 **Why the corrections below are here and not in the `.lean` files.** Lean stores doc comments and declaration
 positions in the compiled files, so every edit to a source, even of a comment, changes its compiled output and

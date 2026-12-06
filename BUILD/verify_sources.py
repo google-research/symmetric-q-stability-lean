@@ -128,7 +128,8 @@ def main():
             problems.append("duplicate manifest path: " + rel)
         seen[rel] = r
     present = [rel for rel in seen if os.path.isfile(os.path.join(src, rel))]
-    absent = [rel for rel in seen if rel not in set(present)]
+    present_set = set(present)
+    absent = [rel for rel in seen if rel not in present_set]
     counts["absent"] = len(absent)
     if absent and not a.subset:
         problems += ["missing: " + rel for rel in absent[:50]]

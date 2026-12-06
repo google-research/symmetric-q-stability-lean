@@ -15,9 +15,9 @@ authors:
   - given-names: David P.
     family-names: Woodruff
 version: 1.0.0
-date-released: "<RELEASE_DATE>"  # TODO(release): YYYY-MM-DD
+date-released: "2026-12-06"
 license: Apache-2.0
-repository-code: "<REPO_URL>"
+repository-code: "https://github.com/google-research/symmetric-q-stability-lean"
 keywords:
   - Lean 4
   - Mathlib
@@ -39,6 +39,6 @@ preferred-citation:
   identifiers:
     - type: other
       value: "arXiv:<ARXIV_ID>"
-      description: "arXiv identifier (TODO(release))"
+      description: "arXiv identifier (pending arXiv posting)"
   url: "https://arxiv.org/abs/<ARXIV_ID>"
-  year: "<YEAR>"  # TODO(release)
+  year: 2026
