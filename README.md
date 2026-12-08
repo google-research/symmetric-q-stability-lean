@@ -13,7 +13,7 @@ operator,
 The proof consists of three Lean libraries: `QStab` and `YuHalf` (the endpoint q = 1/2) and `YuQ9` (the endpoint
 q = 9 and the consequences on the whole interval). It formalizes the main results (Theorems 1.1–1.3 and
 Corollary 3.6) of A. Javanmard, V. Mirrokni and D. P. Woodruff, *A Proof of the Symmetric q-Stability Conjecture for
-Boolean Functions on [1/2, 9]*, arXiv:`<ARXIV_ID>`.
+Boolean Functions on [1/2, 9]*, [arXiv:2612.11578](https://arxiv.org/abs/2612.11578).
 
 - **Axioms.** Every gated theorem depends only on Lean's three standard axioms: propositional extensionality,
   choice, and quotient soundness. There is no `sorry`, no `native_decide` (no `Lean.ofReduceBool`) and no custom
@@ -208,15 +208,15 @@ The release assets and their copies in `browse/` are covered by the same license
 Please cite the paper (metadata also in [`CITATION.cff`](CITATION.cff)):
 
 A. Javanmard, V. Mirrokni and D. P. Woodruff. *A Proof of the Symmetric q-Stability Conjecture for Boolean Functions
-on [1/2, 9].* arXiv:`<ARXIV_ID>`.
+on [1/2, 9].* [arXiv:2612.11578](https://arxiv.org/abs/2612.11578).
 
 ```bibtex
 @misc{javanmard_mirrokni_woodruff_symmetric_q_stability,
   title         = {A Proof of the Symmetric $q$-Stability Conjecture for Boolean Functions on $[1/2, 9]$},
   author        = {Javanmard, Adel and Mirrokni, Vahab and Woodruff, David P.},
   year          = {2026},
-  eprint        = {<ARXIV_ID>},
+  eprint        = {2612.11578},
   archivePrefix = {arXiv},
-  url           = {https://arxiv.org/abs/<ARXIV_ID>}
+  url           = {https://arxiv.org/abs/2612.11578}
 }
 ```

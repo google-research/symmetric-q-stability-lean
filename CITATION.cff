@@ -38,7 +38,7 @@ preferred-citation:
       family-names: Woodruff
   identifiers:
     - type: other
-      value: "arXiv:<ARXIV_ID>"
-      description: "arXiv identifier (pending arXiv posting)"
-  url: "https://arxiv.org/abs/<ARXIV_ID>"
+      value: "arXiv:2612.11578"
+      description: "arXiv identifier"
+  url: "https://arxiv.org/abs/2612.11578"
   year: 2026

@@ -1,7 +1,7 @@
 # Where the Lean proof certifies a step differently from the paper
 
 The paper: A. Javanmard, V. Mirrokni and D. P. Woodruff, *A Proof of the Symmetric q-Stability Conjecture for
-Boolean Functions on [1/2, 9]*, arXiv:`<ARXIV_ID>`. Numbers (Theorem 1.3, Corollary 3.6, Propositions 4.25–4.29,
+Boolean Functions on [1/2, 9]*, [arXiv:2612.11578](https://arxiv.org/abs/2612.11578). Numbers (Theorem 1.3, Corollary 3.6, Propositions 4.25–4.29,
 Appendix L, Tables 9 and 15) refer to it.
 
 The paper's computer-assisted steps for q = 9 rest on computations archived with the manuscript: the exact rational

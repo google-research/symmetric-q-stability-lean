@@ -9,7 +9,7 @@ a released line number is the as-verified line number plus 4; the header and a f
 differences from the verified sources ([`SOURCE_COMMENT_NOTES.md`](SOURCE_COMMENT_NOTES.md)).
 
 The paper is A. Javanmard, V. Mirrokni and D. P. Woodruff, *A Proof of the Symmetric q-Stability Conjecture for
-Boolean Functions on [1/2, 9]*, arXiv:`<ARXIV_ID>`; numbers such as Theorem 1.3, Corollary 3.6 or Appendix L refer
+Boolean Functions on [1/2, 9]*, [arXiv:2612.11578](https://arxiv.org/abs/2612.11578); numbers such as Theorem 1.3, Corollary 3.6 or Appendix L refer
 to it.
 
 Some source comments describe an intermediate development status (for example "remaining" slab hypotheses), and
