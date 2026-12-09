@@ -15,7 +15,7 @@ authors:
   - given-names: David P.
     family-names: Woodruff
 version: 1.0.0
-date-released: "2026-12-06"
+date-released: "2026-12-09"
 license: Apache-2.0
 repository-code: "https://github.com/google-research/symmetric-q-stability-lean"
 keywords:

@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.0.0: initial public release (`2026-12-06`)
+## v1.0.0: initial public release (`2026-12-09`)
 
 Tag: `v1.0.0`. Release assets: `symmetric-q-stability-lean-sources-v1.0.0.tar.zst.part00` .. `part21` (22 parts, 42 GiB compressed; 656,221 `.lean` files + `SOURCES_MANIFEST.tsv`, `182,201,996,174` bytes / 169.7 GiB uncompressed, `1,781,952,636` lines), `q9_audit_bundle_v1.0.tar.zst` (65 MiB), `yu_gm_090_1_bundle.tar.zst` (567 KiB), `q9_cover.json.gz` (64 MiB), and `SHA256SUMS.txt`.
 

@@ -158,7 +158,7 @@ steps where the Lean proof certifies the paper's claim with its own certificates
 | `q9_audit_bundle_v1.0.tar.zst` | 65 MiB | frozen q = 9 cross-check bundle v1.0 cited in the paper, byte-identical (see `crosscheck/README.md`) |
 | `q9_cover.json.gz` | 64 MiB | exact rational 37-slab cover used by the cross-check bundle, unchanged (`sha256: c9e46280…2939`) |
 | `yu_gm_090_1_bundle.tar.zst` | 567 KiB | frozen q = 1/2 [0.90, 1] certificate bundle cited in the paper, byte-identical (`sha256: 39587c44…044b`) |
-| `SHA256SUMS.txt` | 2.6 KiB | SHA-256 digests of all 25 release assets |
+| `SHA256SUMS.txt` | 2.9 KiB | SHA-256 digests of all 25 release assets |
 
 The assets contain no third-party code and no compiled files; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
