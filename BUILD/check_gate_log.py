@@ -16,7 +16,8 @@ A log passes iff
      line says OK with axioms a subset of [Classical.choice,Quot.sound,propext], errors=0 and warnings=0;
   4. every `#print axioms` line names only propext / Classical.choice / Quot.sound, and every crosscheck line
      (`YUQ9_GATE_TEST: ... crosscheck`) says PASS;
-  5. with --expected and --component: for each expected line of the component with exact=yes, the log has a
+  5. --expected requires --component and exactly one decls and one modules row for that component.
+     For each expected line of the component with exact=yes, the log has a
      byte-identical summary line of the same scope kind (exact=no lines, from archived runs with different roots,
      are reported side by side but only items 2-4 are required).
 Prints a JSON summary; exit status 0 iff the log passes.
@@ -42,6 +43,8 @@ def read_lines(path):
 
 
 def read_expected(path, component):
+    if not component:
+        raise ValueError("--expected requires --component")
     rows = []
     hdr = None
     with open(path, encoding="utf-8") as f:
@@ -53,9 +56,16 @@ def read_expected(path, component):
                 if hdr is None:
                     hdr = line[1:].split("\t")
                 continue
+            if not hdr or "component" not in hdr:
+                raise ValueError("missing expected table header")
             r = dict(zip(hdr, line.split("\t", len(hdr) - 1)))
             if r["component"] == component:
+                if (not r.get("line") or not r.get("receipt") or
+                        r.get("exact") not in ("yes", "no") or not r.get("scope")):
+                    raise ValueError("invalid expected row for component %s" % component)
                 rows.append(r)
+    if sorted(r["scope"] for r in rows) != ["decls", "modules"]:
+        raise ValueError("expected one decls and one modules row for component %s" % component)
     return rows
 
 
@@ -133,8 +143,15 @@ def main():
     ap.add_argument("--rc", type=int, default=None)
     ap.add_argument("--json", default="")
     a = ap.parse_args()
-    expected = read_expected(a.expected, a.component) if (a.expected and a.component) else []
-    res = check(read_lines(a.log), a.rc, expected)
+    lines = read_lines(a.log)
+    try:
+        expected = read_expected(a.expected, a.component) if a.expected else []
+    except ValueError as exc:
+        res = check(lines, a.rc)
+        res["problems"].append(str(exc))
+        res["ok"] = False
+    else:
+        res = check(lines, a.rc, expected)
     res = dict(log=a.log, component=a.component, rc=a.rc, **res)
     txt = json.dumps(res, indent=1)
     if a.json:
