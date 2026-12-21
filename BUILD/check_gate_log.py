@@ -32,7 +32,9 @@ SUMMARY = re.compile(r"^YUQ9_GATE: (?P<status>\S+) module=(?P<module>\S+) scope=
                      r"errors=(?P<errors>\d+) warnings=(?P<warnings>\d+)$")
 AXIOMS = re.compile(r"^'(?P<decl>[^']+)' depends on axioms: \[(?P<axioms>[^\]]*)\]$")
 NOAXIOMS = re.compile(r"^'(?P<decl>[^']+)' does not depend on any axioms$")
-LEAN_ERROR = re.compile(r"^(\S+:\d+:\d+: error|error:)")
+# Paths can contain spaces. As with single-token paths, plain text cannot
+# distinguish a diagnostic from program output that reproduces it verbatim.
+LEAN_ERROR = re.compile(r"^(.+:\d+:\d+: error\b|error:)")
 
 
 def read_lines(path):
